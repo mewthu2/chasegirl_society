@@ -10,15 +10,32 @@
       <span class="muted small" style="margin-left:auto">Stories: cada print conta 1 · Feed e TikTok: 1 por envio</span>
     </div>
     <div class="card-body form-grid">
-      <% months = (Proof.month_options(proof.influencer) | [proof.month&.beginning_of_month].compact).sort %>
+      <% months = proof.persisted? ? [proof.month] : Proof.month_options(proof.influencer) %>
       <% if months.empty? %>
         <div class="span-12 callout"><%= icon("circle-check") %><span>As metas de <%= month_label(Date.current) %> já foram cumpridas. O próximo envio é o de <%= month_label(Date.current.next_month) %>, a partir de <%= date_br(Date.current.next_month.beginning_of_month) %>.</span></div>
-      <% else %>
+      <% elsif months.one? %>
         <div class="field span-12">
           <%= f.label :month, "Mês de referência" %>
-          <%= f.hidden_field :month, value: (proof.month || months.last).to_s %>
-          <div><b><%= month_label(proof.month || months.last) %></b></div>
-          <span class="hint">Só dá para enviar conteúdo do mês atual</span>
+          <%= f.hidden_field :month, value: months.first.to_s %>
+          <div><b><%= month_label(months.first) %></b></div>
+          <span class="hint"><%= proof.persisted? ? "O mês da comprovação não muda na edição" : "Envios de #{month_label(months.first)} até #{date_br(Proof.submission_deadline(months.first))}" %></span>
+        </div>
+      <% else %>
+        <div class="field span-12">
+          <label>Mês de referência *</label>
+          <div class="kind-picker month-picker">
+            <% months.each do |m| %>
+              <div class="kind-option">
+                <%= f.radio_button :month, m.to_s, checked: proof.month == m, required: true %>
+                <label for="proof_month_<%= m %>">
+                  <%= icon(m < Date.current.beginning_of_month ? "clock-rotate-left" : "calendar") %>
+                  <b><%= month_label(m) %></b>
+                  <small><%= m < Date.current.beginning_of_month ? "Entregas do mês passado · até #{date_br(Proof.submission_deadline(m))}" : "Mês atual" %></small>
+                </label>
+              </div>
+            <% end %>
+          </div>
+          <span class="hint">Escolha o mês em que o conteúdo foi postado</span>
         </div>
       <% end %>
       <% if staff? && proof.new_record? %>

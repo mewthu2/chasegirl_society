@@ -39,7 +39,8 @@ class ProofSubmissionTest < ActionDispatch::IntegrationTest
     Influencer.class_eval { alias_method :coupon_info, :__orig_coupon_info; remove_method :__orig_coupon_info }
   end
 
-  test "envia comprovação de feed só com link, sempre para o mês atual" do
+  test "envia comprovação de feed só com link, fora do prazo só para o mês atual" do
+    travel_to Date.new(2026, 12, 20)
     current = Date.current.beginning_of_month
     get new_proof_path
     assert_response :success
@@ -53,7 +54,19 @@ class ProofSubmissionTest < ActionDispatch::IntegrationTest
     assert_redirected_to portal_path(mes: current.strftime("%Y-%m"))
   end
 
+  test "no prazo do mês anterior: escolhe entre o mês passado e o atual" do
+    travel_to Date.new(2026, 12, 4)
+    get new_proof_path
+    assert_select "input[type=radio][name='proof[month]']", 2
+    assert_select "label[for='proof_month_2026-11-01']", text: /até 10\/12\/2026/
+
+    post proofs_path, params: { proof: { kind: "feed", month: "2026-11-01", link: "instagram.com/p/abc" } }
+    assert_equal Date.new(2026, 11, 1), @inf.proofs.last.month
+    assert_redirected_to portal_path(mes: "2026-11")
+  end
+
   test "mês já cumprido: tela avisa que o próximo envio é no mês seguinte" do
+    travel_to Date.new(2026, 12, 20)
     @inf.statement_for(Date.current).update_columns(review_status: "approved")
     get new_proof_path
     assert_select ".callout", text: /já foram cumpridas/
@@ -61,8 +74,14 @@ class ProofSubmissionTest < ActionDispatch::IntegrationTest
   end
 
   test "stories sem print não vai" do
+    travel_to Date.new(2026, 12, 20)
     post proofs_path, params: { proof: { kind: "stories", month: Date.current.beginning_of_month.to_s } }
     assert_response :unprocessable_entity
     assert_equal 0, @inf.proofs.count
+  end
+
+  test "influenciadora não acessa os prazos" do
+    get edit_settings_path
+    assert_redirected_to root_path
   end
 end

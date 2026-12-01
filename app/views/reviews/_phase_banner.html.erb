@@ -5,9 +5,10 @@
     <% case phase %>
     <% when :running %>
       <b><%= month_label(month) %> ainda está em andamento</b>
-      <small>As influenciadoras entregam até <%= date_br(month.end_of_month) %>. A conferência vai de <%= date_br(MonthlyStatement.review_start(month)) %> a <%= date_br(MonthlyStatement.due_date(month)) %>.</small>
+      <small>As influenciadoras entregam até <%= date_br(month.end_of_month) %> e enviam as comprovações até <%= date_br(Proof.submission_deadline(month)) %>. A conferência vai de <%= date_br(MonthlyStatement.review_start(month)) %> a <%= date_br(MonthlyStatement.due_date(month)) %>.</small>
     <% when :review %>
       <b>Conferência de <%= month_label(month) %> aberta até <%= date_br(MonthlyStatement.due_date(month)) %></b>
+      <% if Date.current <= Proof.submission_deadline(month) %><small>Comprovações de <%= month_label(month) %> ainda chegam até <%= date_br(Proof.submission_deadline(month)) %>.</small><% end %>
       <small>Aprovar o mês renova o cupom (+1 uso) e cria o a pagar do combinado. Pagamento dia <%= date_br(MonthlyStatement.due_date(month)) %>.</small>
     <% else %>
       <b>Conferência de <%= month_label(month) %> encerrada em <%= date_br(MonthlyStatement.due_date(month)) %></b>

@@ -51,6 +51,8 @@ Rails.application.routes.draw do
     get "pagos", to: "statements#paid", as: :paid_statements
   end
 
+  resource :settings, path: "configuracoes", only: %i[edit update]
+
   resources :users, path: "usuarios", except: :show do
     post :invite, on: :member
   end

@@ -28,17 +28,58 @@ class ProofTest < ActiveSupport::TestCase
     assert_not @inf.proofs.new(kind: "tiktok", images: [photo]).valid?
   end
 
-  test "envio só do mês atual; cumprido o mês, só no mês seguinte" do
+  test "fora do prazo do mês anterior: envio só do mês atual; cumprido o mês, só no mês seguinte" do
+    travel_to Date.new(2026, 12, 15)
     current = Date.current.beginning_of_month
     proof = @inf.proofs.create!(kind: "feed", link: "https://instagram.com/p/x", month: current)
     assert_equal current, proof.month
-    assert_not @inf.proofs.new(kind: "feed", link: "https://instagram.com/p/x", month: current.prev_month).valid?
+    late = @inf.proofs.new(kind: "feed", link: "https://instagram.com/p/x", month: current.prev_month)
+    assert_not late.valid?
+    assert_match "terminou em 10/12/2026", late.errors[:base].join
     assert_not @inf.proofs.new(kind: "feed", link: "https://instagram.com/p/x", month: current.next_month).valid?
     assert_equal [current], Proof.month_options(@inf)
 
     @inf.statement_for(current).update_columns(review_status: "approved")
     assert_not @inf.proofs.new(kind: "feed", link: "https://instagram.com/p/x", month: current).valid?
     assert_empty Proof.month_options(@inf)
+  end
+
+  test "até o dia configurado do mês seguinte também aceita o mês anterior" do
+    nov = Date.new(2026, 11, 1)
+    dec = Date.new(2026, 12, 1)
+    travel_to Date.new(2026, 12, 10)
+    assert_equal [nov, dec], Proof.month_options(@inf)
+    assert @inf.proofs.create!(kind: "feed", link: "https://instagram.com/p/x", month: nov).persisted?
+
+    travel_to Date.new(2026, 12, 11)
+    assert_equal [dec], Proof.month_options(@inf)
+
+    Setting.late_submission_day = 3
+    travel_to Date.new(2026, 12, 3)
+    assert_equal [nov, dec], Proof.month_options(@inf)
+    travel_to Date.new(2026, 12, 4)
+    assert_equal [dec], Proof.month_options(@inf)
+
+    Setting.late_submission_day = 0
+    travel_to Date.new(2026, 12, 1)
+    assert_equal [dec], Proof.month_options(@inf)
+  end
+
+  test "mês anterior já aprovado não recebe mais envios, mesmo no prazo" do
+    travel_to Date.new(2026, 12, 5)
+    nov = Date.new(2026, 11, 1)
+    @inf.statement_for(nov).update_columns(review_status: "approved")
+    assert_equal [Date.new(2026, 12, 1)], Proof.month_options(@inf)
+    assert_not @inf.proofs.new(kind: "feed", link: "https://instagram.com/p/x", month: nov).valid?
+  end
+
+  test "prazo configurável vai de 0 a 10" do
+    assert_equal 10, Setting.late_submission_day
+    assert_raises(ArgumentError) { Setting.late_submission_day = 11 }
+    assert_raises(ArgumentError) { Setting.late_submission_day = "abc" }
+    Setting.late_submission_day = "5"
+    assert_equal 5, Setting.late_submission_day
+    assert_equal Date.new(2026, 12, 5), Proof.submission_deadline(Date.new(2026, 11, 20))
   end
 
   test "stories: cada print conta como uma entrega" do
