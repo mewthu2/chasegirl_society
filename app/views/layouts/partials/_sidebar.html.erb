@@ -25,6 +25,7 @@
       <% if current_user.can_manage_team? %>
         <div class="sb-section-title">Configurações</div>
         <%= nav_link "Equipe Chase", users_path, "user-shield", desc: "Admins e Gerentes", active: controller_name == "users" %>
+        <%= nav_link "Prazos", edit_settings_path, "calendar-days", desc: "Envio do mês anterior", active: controller_name == "settings" %>
       <% end %>
     <% else %>
       <div class="sb-section-title">Minha parceria</div>

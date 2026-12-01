@@ -39,11 +39,20 @@ class Proof < ApplicationRecord
   def needs_photo? = PHOTO_KINDS.include?(kind)
   def deliveries_label = "#{quantity} #{quantity == 1 ? 'entrega' : 'entregas'}"
 
-  # Só dá para enviar conteúdo do mês atual, e só enquanto ele não estiver cumprido/aprovado.
-  # Ex.: cumpriu novembro no dia 25 → o próximo envio é o de dezembro, a partir de 1º de dezembro.
+  # Dá para enviar conteúdo do mês atual e, até o dia configurado do mês seguinte
+  # (Setting.late_submission_day, no máximo 10), também do mês anterior. Mês já cumprido/aprovado
+  # não recebe mais envios. Ex.: prazo dia 10 → em 05/12 dá para enviar novembro e dezembro.
   def self.month_options(influencer, today: Date.current)
     current = today.beginning_of_month
-    influencer && month_closed?(influencer, current) ? [] : [current]
+    months = [current]
+    months.unshift(current.prev_month) if today <= submission_deadline(current.prev_month)
+    influencer ? months.reject { month_closed?(influencer, _1) } : months
+  end
+
+  # Último dia para enviar comprovações de um mês.
+  def self.submission_deadline(month, late_day: Setting.late_submission_day)
+    month = month.to_date.beginning_of_month
+    late_day.to_i.positive? ? month.next_month + (late_day.to_i - 1) : month.end_of_month
   end
 
   def self.month_closed?(influencer, month)
@@ -96,10 +105,12 @@ class Proof < ApplicationRecord
 
   def month_open
     return unless influencer && month
-    if month != Date.current.beginning_of_month
-      errors.add(:base, "Só dá para enviar conteúdo do mês atual")
-    elsif self.class.month_closed?(influencer, month)
-      errors.add(:base, "As metas deste mês já foram cumpridas; o próximo envio é a partir de #{I18n.l(month.next_month)}")
+    if self.class.month_closed?(influencer, month)
+      errors.add(:base, "As metas de #{I18n.l(month, format: '%m/%Y')} já foram cumpridas; não dá para enviar mais comprovações desse mês")
+    elsif month > Date.current.beginning_of_month
+      errors.add(:base, "Ainda não dá para enviar conteúdo de #{I18n.l(month, format: '%m/%Y')}")
+    elsif !self.class.month_options(influencer).include?(month)
+      errors.add(:base, "O prazo para enviar conteúdo de #{I18n.l(month, format: '%m/%Y')} terminou em #{I18n.l(self.class.submission_deadline(month), format: '%d/%m/%Y')}")
     end
   end
 

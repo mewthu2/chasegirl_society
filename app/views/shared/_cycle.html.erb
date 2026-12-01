@@ -3,7 +3,7 @@
 <div class="cycle">
   <div class="cycle-step <%= 'is-current' if phase == :running %> <%= 'is-done' if phase != :running %>">
     <span class="cycle-dot"><%= icon(phase == :running ? "pen-to-square" : "check") %></span>
-    <div><b>Entregas</b><small>até <%= date_br(s.month.end_of_month) %></small></div>
+    <div><b>Entregas</b><small>envio até <%= date_br(Proof.submission_deadline(s.month)) %></small></div>
   </div>
   <div class="cycle-step <%= 'is-current' if phase == :review && s.review_open? %> <%= 'is-done' unless s.review_open? %>">
     <span class="cycle-dot"><%= icon(s.review_open? ? "magnifying-glass" : (s.approved? ? "check" : "xmark")) %></span>

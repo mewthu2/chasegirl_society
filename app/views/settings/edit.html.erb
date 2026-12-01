@@ -1,0 +1,25 @@
+<% content_for :title, "Prazos" %>
+<% prev_month = Date.current.beginning_of_month.prev_month %>
+<div class="page-head">
+  <div>
+    <div class="eyebrow">Configurações</div>
+    <h1>Prazos</h1>
+    <p class="lead">Até quando as influenciadoras ainda podem enviar comprovações do mês anterior.</p>
+  </div>
+</div>
+<%= form_with url: settings_path, method: :patch, class: "form" do |f| %>
+  <div class="card"><div class="card-body form-grid">
+    <div class="field span-6">
+      <%= f.label :late_submission_day, "Entregas do mês anterior até o dia" %>
+      <%= f.select :late_submission_day,
+            [["Não aceitar (só o mês atual)", 0]] + (1..Setting::LATE_SUBMISSION_MAX_DAY).map { [_1 == 1 ? "Dia 1 do mês seguinte" : "Dia #{_1} do mês seguinte", _1] },
+            { selected: @late_submission_day.to_i } %>
+      <span class="hint">No máximo dia <%= Setting::LATE_SUBMISSION_MAX_DAY %>, que é o dia do pagamento.</span>
+    </div>
+    <div class="span-12 callout"><%= icon("calendar") %><span>
+      <% deadline = Proof.submission_deadline(prev_month, late_day: @late_submission_day) %>
+      Hoje: entregas de <b><%= month_label(prev_month) %></b> <%= Date.current <= deadline ? "podem ser enviadas até #{date_br(deadline)}" : "não são mais aceitas (prazo terminou em #{date_br(deadline)})" %>.
+    </span></div>
+  </div></div>
+  <div class="form-actions"><%= f.button "Salvar", class: "btn btn-primary" %></div>
+<% end %>
