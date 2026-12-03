@@ -6,9 +6,11 @@ o sistema calcula o cachê do mês e libera +1 uso no cupom da Shopify quando a 
 ## Regras
 - **Metas por canal** (Feed/Reels, Stories, TikTok) definidas por influenciadora. Meta 0 = canal não contratado.
 - **Cachê (valor do PIX)** dividido igualmente entre os canais contratados: com TikTok 33,33% cada, sem TikTok 50% cada.
-  Cada canal cumprido no mês (comprovações aprovadas ≥ meta) libera a sua parte.
+  Cada canal libera a sua parte na proporção das entregas aprovadas (2 de 4 stories = metade da parte de Stories).
+  Qualquer entrega aprovada já leva o mês para o A pagar; pago o mês, não entram mais comprovações dele.
 - **Permuta** = valor do cupom. Quando todas as metas do mês são batidas, o `usageLimit` do código de desconto
-  na Shopify aumenta em 1 (uma vez por mês). Se falhar, o botão "Liberar cupom" em Financeiro › A pagar tenta de novo.
+  na Shopify aumenta em 1 (uma vez por mês). Se falhar, o botão "Renovar cupom" na Conferência tenta de novo.
+  Com entrega parcial o cupom não renova sozinho: a equipe pode renovar manualmente pelo mesmo botão.
 - **Comprovação** é por mês de referência (o atual ou o anterior, enquanto não aprovado). Stories = print, e cada print conta como 1 story entregue; Feed e TikTok = só o link (1 entrega por envio). A influenciadora envia em "Enviar comprovação"; a "Minha área" é só o painel.
 - **Pré-cadastro**: na ficha da influenciadora a equipe informa só o e-mail; ela recebe um convite (vale 7 dias, uso único)
   para criar a senha e completar telefone, cidade e PIX. "Reenviar convite" na ficha; depois de ativa, vira "enviar link de nova senha".

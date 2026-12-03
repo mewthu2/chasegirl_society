@@ -18,7 +18,7 @@
       <div class="field span-4"><%= f.label :feed_goal, "Meta Feed/Reels por mês" %><%= f.number_field :feed_goal, min: 0 %></div>
       <div class="field span-4"><%= f.label :stories_goal, "Meta Stories (telas) por mês" %><%= f.number_field :stories_goal, min: 0 %></div>
       <div class="field span-4"><%= f.label :tiktok_goal, "Meta TikTok por mês" %><%= f.number_field :tiktok_goal, min: 0 %><span class="hint">0 = não tem TikTok</span></div>
-      <div class="span-12 callout"><%= icon("divide") %><span>O cachê é dividido igualmente entre os canais com meta: com Feed, Stories e TikTok cada um vale 33,33%; sem TikTok, 50% cada. Cada canal cumprido no mês libera a sua parte.</span></div>
+      <div class="span-12 callout"><%= icon("divide") %><span>O cachê é dividido igualmente entre os canais com meta: com Feed, Stories e TikTok cada um vale 33,33%; sem TikTok, 50% cada. Cada canal libera a sua parte na proporção das entregas aprovadas no mês.</span></div>
       <div class="field span-4"><%= f.label :cash_value, "Cachê mensal (PIX) R$" %><%= f.number_field :cash_value, step: "0.01", min: 0 %></div>
       <div class="field span-4"><%= f.label :permuta_value, "Permuta (valor do cupom) R$" %><%= f.number_field :permuta_value, step: "0.01", min: 0 %></div>
       <% if f.object.new_record? %>

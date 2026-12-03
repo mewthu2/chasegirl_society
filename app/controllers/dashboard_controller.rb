@@ -9,7 +9,7 @@ class DashboardController < ApplicationController
 
     @goal_met = @statements.count(&:goal_met?)
     @amount_due = @statements.sum(&:amount_due)
-    payable = MonthlyStatement.payable
+    payable = MonthlyStatement.payable.for_month(selected_month)
     @payable_total = payable.sum(:amount_payable)
     @payable_count = payable.count
 

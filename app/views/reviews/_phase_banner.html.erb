@@ -9,10 +9,10 @@
     <% when :review %>
       <b>Conferência de <%= month_label(month) %> aberta até <%= date_br(MonthlyStatement.due_date(month)) %></b>
       <% if Date.current <= Proof.submission_deadline(month) %><small>Comprovações de <%= month_label(month) %> ainda chegam até <%= date_br(Proof.submission_deadline(month)) %>.</small><% end %>
-      <small>Aprovar o mês renova o cupom (+1 uso) e cria o a pagar do combinado. Pagamento dia <%= date_br(MonthlyStatement.due_date(month)) %>.</small>
+      <small>Cumprir todas as metas renova o cupom (+1 uso) e libera o combinado; entrega parcial libera o valor proporcional. Pagamento dia <%= date_br(MonthlyStatement.due_date(month)) %>.</small>
     <% else %>
       <b>Conferência de <%= month_label(month) %> encerrada em <%= date_br(MonthlyStatement.due_date(month)) %></b>
-      <small>Ainda é possível aprovar quem ficou pendente: o a pagar é criado com vencimento em <%= date_br(MonthlyStatement.due_date(month)) %>.</small>
+      <small>Ainda é possível aprovar comprovações pendentes: o a pagar é criado com vencimento em <%= date_br(MonthlyStatement.due_date(month)) %>.</small>
     <% end %>
   </div>
 </div>

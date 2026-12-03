@@ -4,6 +4,8 @@
 # o pagamento é no dia 10. O mês é aprovado sozinho assim que as metas são cumpridas
 # (comprovações aprovadas): renova o cupom (+1 uso na Shopify) e cria o "a pagar" do
 # combinado, com vencimento no dia 10.
+# Entrega parcial: o mês continua em aberto, mas o valor proporcional ao que já foi aprovado entra
+# no "a pagar" (refresh_payable!). Nesse caso o cupom só é renovado manualmente.
 class MonthlyStatement < ApplicationRecord
   REVIEW_DAYS = 10
   REVIEW_LABELS = { "open" => "Aguardando conferência", "approved" => "Aprovado", "rejected" => "Reprovado" }.freeze
@@ -21,7 +23,7 @@ class MonthlyStatement < ApplicationRecord
 
   scope :for_month, ->(month) { where(month: month.to_date.beginning_of_month) }
   scope :approved, -> { where(review_status: "approved") }
-  scope :payable, -> { approved.where(payment_status: "open").where("amount_payable > 0") }
+  scope :payable, -> { where(review_status: %w[approved open], payment_status: "open").where("amount_payable > 0") }
   scope :paid, -> { where(payment_status: "paid") }
 
   # ---- Calendário -----------------------------------------------------------
@@ -64,15 +66,33 @@ class MonthlyStatement < ApplicationRecord
     influencer.channels.any? && influencer.channels.all? { channel_met?(_1) }
   end
 
-  # Sugestão de valor: cada canal cumprido libera a sua fatia do combinado.
+  def any_delivered? = influencer.channels.any? { delivered_for(_1).positive? }
+
+  # Valor proporcional: cada canal libera a sua fatia do combinado na proporção do que foi entregue
+  # (2 de 4 stories = metade da fatia de Stories). Passar da meta não paga a mais.
   def amount_due
-    influencer.channels.select { channel_met?(_1) }.sum(0.to_d) { influencer.channel_value(_1) }
+    influencer.channels.sum(0.to_d) do |kind|
+      goal = influencer.goal_for(kind)
+      (influencer.channel_value(kind) * [delivered_for(kind), goal].min / goal).round(2)
+    end
   end
 
   def amount_contracted = influencer.channel_values.values.sum(0.to_d)
 
-  # Valor que vale para o financeiro: o definido na aprovação.
-  def amount_to_pay = approved? ? amount_payable.to_d : 0.to_d
+  # Valor que vale para o financeiro: o definido na aprovação ou o proporcional do parcial.
+  def amount_to_pay = amount_payable.to_d
+
+  # Mês em aberto com alguma entrega aprovada: tem valor proporcional a pagar.
+  def partial? = review_open? && amount_payable.to_d.positive?
+
+  # Recalcula o valor proporcional do mês em aberto. Aprovado, reprovado ou pago não muda.
+  def refresh_payable!
+    return if paid? || !review_open?
+    @delivered = @pending_counts = nil
+    influencer.reset_channel_cache!
+    amount = amount_due
+    update!(amount_payable: amount.positive? ? amount : nil, due_on: amount.positive? ? due_date : nil)
+  end
 
   def progress_percent
     total = influencer.channels.sum { influencer.goal_for(_1) }
@@ -108,15 +128,17 @@ class MonthlyStatement < ApplicationRecord
             amount_payable: nil, due_on: nil)
   end
 
-  # Volta para conferência. O uso já liberado no cupom não é desfeito na Shopify.
+  # Volta para conferência: o a pagar passa a ser o proporcional às entregas aprovadas.
+  # O uso já liberado no cupom não é desfeito na Shopify.
   def reopen!
     update!(review_status: "open", reviewed_by: nil, reviewed_at: nil, amount_payable: nil, due_on: nil)
+    refresh_payable!
   end
 
   # ---- Pagamento ----------------------------------------------------------------
 
   def paid? = payment_status == "paid"
-  def payment_label = approved? ? PAYMENT_LABELS[payment_status] : "—"
+  def payment_label = approved? || partial? || paid? ? PAYMENT_LABELS[payment_status] : "—"
 
   def mark_paid!(by:, amount: nil, note: nil)
     update!(payment_status: "paid", paid_at: Time.current, paid_by: by,
@@ -125,6 +147,7 @@ class MonthlyStatement < ApplicationRecord
 
   def mark_unpaid!
     update!(payment_status: "open", paid_at: nil, paid_by: nil, amount_paid: nil)
+    refresh_payable!
   end
 
   # ---- Cupom ----------------------------------------------------------------------

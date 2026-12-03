@@ -12,7 +12,7 @@
     <div class="hero-text">
       <div class="eyebrow">Chase Society · <%= month_label(selected_month) %></div>
       <h1>Oi, <%= i.name.split.first %>!</h1>
-      <p><%= if s.approved? then "Mês aprovado! Obrigada 🖤" elsif s.goal_met? then "Meta do mês completa. Agora é com a equipe Chase na conferência." else "Envie as provas das suas publicações para completar a meta do mês." end %></p>
+      <p><%= if s.approved? then "Mês aprovado! Obrigada 🖤" elsif s.paid? then "Mês pago! Obrigada 🖤" elsif s.goal_met? then "Meta do mês completa. Agora é com a equipe Chase na conferência." else "Envie as provas das suas publicações para completar a meta do mês." end %></p>
     </div>
     <div class="actions">
       <%= month_switcher(:portal_path, **extra) %>
@@ -63,7 +63,7 @@
   </div>
   <div class="card-body">
     <%= render "shared/cycle", statement: s %>
-    <p class="muted small" style="margin-top:12px">Você entrega até o fim do mês. Do dia 1 ao 10 do mês seguinte a equipe Chase confere; aprovado, o seu cupom ganha +1 uso (permuta de <%= brl(i.permuta_value) %>) e o pagamento sai no dia 10.</p>
+    <p class="muted small" style="margin-top:12px">Você entrega até o fim do mês. Do dia 1 ao 10 do mês seguinte a equipe Chase confere. Cumprindo todas as metas, o seu cupom ganha +1 uso (permuta de <%= brl(i.permuta_value) %>). O pagamento sai no dia 10, proporcional às entregas aprovadas.</p>
   </div>
 </div>
 

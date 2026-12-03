@@ -130,7 +130,7 @@
       <div class="list">
         <% @statements.each do |s| %>
           <%= link_to review_path(s), class: "list-item" do %>
-            <div class="grow"><b><%= month_label(s.month) %></b><div class="muted small"><%= s.progress_percent %>% das metas<%= " · #{brl(s.amount_payable)}" if s.approved? %></div></div>
+            <div class="grow"><b><%= month_label(s.month) %></b><div class="muted small"><%= s.progress_percent %>% das metas<%= " · #{brl(s.amount_payable)}" if s.amount_payable.to_d.positive? %></div></div>
             <%= s.paid? ? status_chip("paid", "Pago") : status_chip(s.review_status, s.review_label) %>
           <% end %>
         <% end %>

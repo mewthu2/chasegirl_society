@@ -2,6 +2,8 @@ class Influencer < ApplicationRecord
   CHANNELS = %w[feed stories tiktok].freeze
   CHANNEL_LABELS = { "feed" => "Feed/Reels", "stories" => "Stories", "tiktok" => "TikTok" }.freeze
 
+  CONTRACT_FIELDS = %w[feed_goal stories_goal tiktok_goal cash_value cash_is_permuta].freeze
+
   has_one :user, dependent: :destroy
   has_many :proofs, dependent: :destroy
   has_many :monthly_statements, dependent: :destroy
@@ -23,6 +25,9 @@ class Influencer < ApplicationRecord
   validate :at_least_one_channel
   # Desligada (pelo botão ou pelo "Parceria ativa" do cadastro): sai na hora de qualquer sessão aberta.
   after_update_commit :end_sessions, if: -> { saved_change_to_active?(to: false) }
+
+  # Mudou o combinado: recalcula o "a pagar" proporcional dos meses em aberto.
+  after_update :refresh_open_statements, if: -> { CONTRACT_FIELDS.any? { saved_change_to_attribute?(_1) } }
 
   scope :active, -> { where(active: true) }
   scope :ordered, -> { order(:name) }
@@ -144,6 +149,10 @@ class Influencer < ApplicationRecord
   def reactivate! = update!(active: true)
 
   private
+
+  def refresh_open_statements
+    MonthlyStatement.where(influencer_id: id, review_status: "open", payment_status: "open").find_each(&:refresh_payable!)
+  end
 
   def end_sessions
     user&.sessions&.destroy_all

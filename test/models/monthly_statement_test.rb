@@ -64,12 +64,55 @@ class MonthlyStatementTest < ActiveSupport::TestCase
     assert_includes MonthlyStatement.payable, st
   end
 
-  test "sem cumprir todas as metas o mês continua aberto" do
+  test "entrega parcial vai para o a pagar proporcional, sem renovar o cupom sozinha" do
     fake, calls = fake_coupon
-    with_fake_coupon(fake) { proof("feed").approve!(by: @admin) }
-    assert @inf.statement_for(@month).review_open?
+    with_fake_coupon(fake) { proof("stories").approve!(by: @admin) } # 1 de 2 stories = metade de R$ 500
+    st = @inf.statement_for(@month)
+    assert st.review_open?
+    assert st.partial?
+    assert_equal 250.to_d, st.amount_payable
+    assert_equal Date.new(2026, 11, 10), st.due_on
+    assert_includes MonthlyStatement.payable, st
     assert_empty calls
+  end
+
+  test "em análise não conta e voltar a comprovação para análise tira do a pagar" do
+    pr = proof("feed")
     assert_equal 0, MonthlyStatement.payable.count
+    pr.approve!(by: @admin)
+    assert_equal 500.to_d, MonthlyStatement.payable.sum(:amount_payable)
+    pr.reopen!(by: @admin)
+    assert_equal 0, MonthlyStatement.payable.count
+    pr.approve!(by: @admin)
+    pr.destroy!
+    assert_equal 0, MonthlyStatement.payable.count
+  end
+
+  test "entregar além da meta de um canal não paga a mais" do
+    3.times { proof("feed").approve!(by: @admin) }
+    assert_equal 500.to_d, @inf.statement_for(@month).amount_payable
+  end
+
+  test "mudar o combinado recalcula o parcial em aberto, mas não o já pago" do
+    proof("feed").approve!(by: @admin)
+    @inf.update!(cash_value: 2000)
+    st = @inf.statement_for(@month)
+    assert_equal 1000.to_d, st.amount_payable
+    st.mark_paid!(by: @admin)
+    @inf.update!(cash_value: 3000)
+    assert_equal 1000.to_d, st.reload.amount_payable
+    assert Proof.month_closed?(@inf, @month) # pago: não recebe mais envios
+  end
+
+  test "cupom renovado à mão no parcial não renova de novo ao fechar as metas" do
+    fake, calls = fake_coupon
+    with_fake_coupon(fake) do
+      @inf.statement_for(@month).increment_coupon!
+      proof("feed").approve!(by: @admin)
+      2.times { proof("stories").approve!(by: @admin) }
+    end
+    assert @inf.statement_for(@month).approved?
+    assert_equal 1, calls.size
   end
 
   test "aprovar com valor ajustado e sem renovar cupom" do
