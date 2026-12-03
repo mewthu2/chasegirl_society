@@ -26,13 +26,13 @@
   <div class="card kpi">
     <div class="kpi-label"><%= icon("wallet") %>Previsto no mês</div>
     <div class="kpi-value"><%= brl(@amount_due) %></div>
-    <div class="kpi-sub">pelos canais cumpridos · de <%= brl(@contracted) %></div>
+    <div class="kpi-sub">proporcional às entregas · de <%= brl(@contracted) %></div>
     <%= progress_bar(@amount_due, @contracted) %>
   </div>
-  <%= link_to statements_path, class: "card kpi", style: "color:inherit" do %>
+  <%= link_to statements_path(mes: month_param(selected_month)), class: "card kpi", style: "color:inherit" do %>
     <div class="kpi-label"><%= icon("file-invoice-dollar") %>A pagar</div>
     <div class="kpi-value"><%= brl(@payable_total) %></div>
-    <div class="kpi-sub"><%= pluralize(@payable_count, "mês aprovado", "meses aprovados") %> · dia 10</div>
+    <div class="kpi-sub"><%= pluralize(@payable_count, "pagamento") %> · vence <%= date_br(MonthlyStatement.due_date(selected_month)) %></div>
   <% end %>
 </div>
 

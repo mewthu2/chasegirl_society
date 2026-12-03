@@ -1,5 +1,6 @@
 # Conferência mensal: mostra quem cumpriu as metas do mês. Não há aprovação manual:
 # o mês é aprovado sozinho quando a comprovação que fecha as metas é aprovada.
+# Quem entregou só uma parte pode ter o cupom renovado manualmente.
 class ReviewsController < ApplicationController
   before_action :require_staff
   before_action :set_statement, except: :index
@@ -11,7 +12,7 @@ class ReviewsController < ApplicationController
     end
     @statements = influencers.map { _1.statement_for(selected_month) }
     @counts = @statements.group_by(&:review_status).transform_values(&:size)
-    @coupon_errors = @statements.count { _1.approved? && _1.coupon_status == "error" }
+    @coupon_errors = @statements.count { _1.coupon_status == "error" }
     @filter = params[:filtro].presence_in(MonthlyStatement::REVIEW_LABELS.keys) || "todas"
     @statements = @statements.select { _1.review_status == @filter } unless @filter == "todas"
   end
@@ -23,15 +24,15 @@ class ReviewsController < ApplicationController
   def reopen
     return back_with(alert: "Mês já pago: desfaça o pagamento antes.") if @statement.paid?
     @statement.reopen!
-    back_with(notice: "Voltou para conferência. O a pagar foi removido#{'; o uso já liberado no cupom continua na Shopify' if @statement.coupon_done?}.")
+    back_with(notice: "Voltou para conferência. O a pagar agora é proporcional às entregas aprovadas#{'; o uso já liberado no cupom continua na Shopify' if @statement.coupon_done?}.")
   end
 
   def coupon
-    @statement.increment_coupon! if @statement.approved?
+    @statement.increment_coupon! if @statement.approved? || @statement.any_delivered?
     if @statement.coupon_done?
       back_with(notice: "Cupom renovado: novo limite #{@statement.coupon_usage_limit}.")
     else
-      back_with(alert: @statement.coupon_error || "Aprove o mês antes de renovar o cupom.")
+      back_with(alert: @statement.coupon_error || "Sem entrega aprovada no mês: aprove ao menos uma comprovação antes de renovar o cupom.")
     end
   end
 

@@ -13,7 +13,7 @@
     <span class="cycle-dot"><%= icon(s.paid? ? "check" : "wallet") %></span>
     <div><b>Pagamento</b><small>
       <% if s.paid? %>pago <%= brl(s.amount_paid) %> em <%= date_br(s.paid_at) %>
-      <% elsif s.approved? %><%= brl(s.amount_payable) %> · dia <%= date_br(s.due_date) %>
+      <% elsif s.approved? || s.partial? %><%= brl(s.amount_payable) %><%= " (parcial)" if s.partial? %> · dia <%= date_br(s.due_date) %>
       <% elsif s.rejected? %>mês reprovado
       <% else %>dia <%= date_br(s.due_date) %><% end %>
     </small></div>

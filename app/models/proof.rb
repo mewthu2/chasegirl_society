@@ -25,6 +25,10 @@ class Proof < ApplicationRecord
   validate :channel_contracted
   validate :month_open, on: :create
 
+  # Mantém o "a pagar" proporcional do mês em dia com as comprovações aprovadas.
+  after_save :refresh_statements, if: -> { approved? || status_before_last_save == "approved" }
+  after_destroy :refresh_statements, if: -> { approved? && !destroyed_by_association }
+
   scope :pending, -> { where(status: "pending") }
   scope :approved, -> { where(status: "approved") }
   scope :for_month, ->(month) { where(month: month.to_date.beginning_of_month) }
@@ -41,7 +45,7 @@ class Proof < ApplicationRecord
 
   # Dá para enviar conteúdo do mês atual e, até o dia configurado do mês seguinte
   # (Setting.late_submission_day, no máximo 10), também do mês anterior. Mês já cumprido/aprovado
-  # não recebe mais envios. Ex.: prazo dia 10 → em 05/12 dá para enviar novembro e dezembro.
+  # ou pago não recebe mais envios. Ex.: prazo dia 10 → em 05/12 dá para enviar novembro e dezembro.
   def self.month_options(influencer, today: Date.current)
     current = today.beginning_of_month
     months = [current]
@@ -56,7 +60,7 @@ class Proof < ApplicationRecord
   end
 
   def self.month_closed?(influencer, month)
-    influencer.monthly_statements.find_by(month: month.to_date.beginning_of_month)&.approved? || false
+    influencer.monthly_statements.find_by(month: month.to_date.beginning_of_month)&.then { _1.approved? || _1.paid? } || false
   end
 
   # Se esta aprovação fechar as metas do mês, o mês é aprovado na hora (cupom + a pagar).
@@ -74,6 +78,10 @@ class Proof < ApplicationRecord
   end
 
   private
+
+  def refresh_statements
+    [month, month_before_last_save].compact.uniq.each { influencer.statement_for(_1).refresh_payable! }
+  end
 
   def review!(new_status, by:, note:)
     update!(status: new_status, reviewed_by: new_status == "pending" ? nil : by,
@@ -106,7 +114,7 @@ class Proof < ApplicationRecord
   def month_open
     return unless influencer && month
     if self.class.month_closed?(influencer, month)
-      errors.add(:base, "As metas de #{I18n.l(month, format: '%m/%Y')} já foram cumpridas; não dá para enviar mais comprovações desse mês")
+      errors.add(:base, "As metas de #{I18n.l(month, format: '%m/%Y')} já foram cumpridas ou o mês já foi pago; não dá para enviar mais comprovações desse mês")
     elsif month > Date.current.beginning_of_month
       errors.add(:base, "Ainda não dá para enviar conteúdo de #{I18n.l(month, format: '%m/%Y')}")
     elsif !self.class.month_options(influencer).include?(month)

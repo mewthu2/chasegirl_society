@@ -7,7 +7,7 @@
   <div>
     <div class="eyebrow">Financeiro</div>
     <h1>A pagar · <%= month_label(selected_month) %></h1>
-    <p class="lead">Criado automaticamente quando o mês é aprovado na conferência. Pagamento no dia 10.</p>
+    <p class="lead">Quem cumpriu tudo recebe o combinado; quem entregou uma parte, o proporcional às entregas aprovadas. Pagamento no dia 10.</p>
   </div>
   <div class="actions">
     <%= month_switcher(:statements_path) %>
@@ -30,7 +30,7 @@
 <% end %>
 
 <% if @statements.empty? %>
-  <div class="card" style="margin-top:18px"><div class="empty"><i class="fa-solid fa-wallet"></i><b>Nada a pagar em <%= month_label(selected_month) %></b>Os pagamentos aparecem aqui quando o mês é aprovado na <%= link_to "conferência", reviews_path %>.</div></div>
+  <div class="card" style="margin-top:18px"><div class="empty"><i class="fa-solid fa-wallet"></i><b>Nada a pagar em <%= month_label(selected_month) %></b>Os pagamentos aparecem aqui quando há entrega aprovada na <%= link_to "conferência", reviews_path(mes: month_param(selected_month)) %>.</div></div>
 <% end %>
 
 <% by_due.sort_by { |d, _| d || Date.new(3000) }.each do |due, list| %>
@@ -41,7 +41,7 @@
     </div>
     <div class="table-wrap">
       <table class="table">
-        <thead><tr><th>Influenciadora</th><th>Chave PIX</th><th>Competência</th><th>Aprovado por</th><th class="right">Valor</th><th class="right"><%= current_user.can_pay? ? "Pagamento" : "" %></th></tr></thead>
+        <thead><tr><th>Influenciadora</th><th>Chave PIX</th><th>Competência</th><th>Situação</th><th class="right">Valor</th><th class="right"><%= current_user.can_pay? ? "Pagamento" : "" %></th></tr></thead>
         <tbody>
           <% list.each do |s| %>
             <% i = s.influencer %>
@@ -49,7 +49,10 @@
               <td><%= link_to review_path(s), class: "person" do %><%= avatar(i.initials) %><span><b><%= i.name %></b><small>@<%= i.instagram %></small></span><% end %></td>
               <td class="mono small"><%= i.pix_label || tag.span("a informar", class: "muted") %></td>
               <td><%= month_label(s.month, short: true) %></td>
-              <td class="small muted"><%= s.reviewed_by&.display_name %> · <%= date_br(s.reviewed_at) %></td>
+              <td class="small muted">
+                <% if s.partial? %><%= status_chip("pending", "Parcial · #{s.progress_percent}%") %><%= " #{s.pending_total} em análise" if s.pending_total.positive? %>
+                <% else %><%= s.reviewed_by&.display_name %> · <%= date_br(s.reviewed_at) %><% end %>
+              </td>
               <td class="right nowrap"><b><%= brl(s.amount_payable) %></b></td>
               <td class="right">
                 <% if current_user.can_pay? %>

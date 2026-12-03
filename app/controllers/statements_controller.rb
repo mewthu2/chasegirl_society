@@ -1,6 +1,6 @@
 require "csv"
 
-# Financeiro. "A pagar" (Admin e Gerente) = meses aprovados ainda não pagos, um mês de competência por vez
+# Financeiro. "A pagar" (Admin e Gerente) = meses aprovados ou com entrega parcial ainda não pagos, um mês de competência por vez
 # (como a Conferência; padrão: o mês em conferência). Os de outros meses aparecem num aviso com o link.
 # "Pagos" e registrar pagamento: só Admin.
 class StatementsController < ApplicationController
@@ -42,11 +42,11 @@ class StatementsController < ApplicationController
 
   def to_csv(statements)
     CSV.generate(col_sep: ";") do |csv|
-      csv << ["Influenciadora", "Instagram", "Tipo da chave PIX", "Chave PIX", "Competência", "Vencimento", "Valor a pagar", "Aprovado por", "Aprovado em"]
+      csv << ["Influenciadora", "Instagram", "Tipo da chave PIX", "Chave PIX", "Competência", "Vencimento", "Valor a pagar", "Situação", "Aprovado por", "Aprovado em"]
       statements.each do |s|
         i = s.influencer
         csv << [i.name, i.instagram, i.pix_key_type_label, i.pix_key, s.month.strftime("%m/%Y"), s.due_on&.strftime("%d/%m/%Y"),
-                s.amount_payable.to_s("F").tr(".", ","), s.reviewed_by&.display_name, s.reviewed_at&.strftime("%d/%m/%Y")]
+                s.amount_payable.to_s("F").tr(".", ","), s.partial? ? "Parcial #{s.progress_percent}%" : "Cumpriu", s.reviewed_by&.display_name, s.reviewed_at&.strftime("%d/%m/%Y")]
       end
     end
   end

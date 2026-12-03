@@ -17,7 +17,7 @@
       <%= nav_link "Conferência", reviews_path, "magnifying-glass", desc: "Quem cumpriu as metas e cupons", active: controller_name == "reviews" %>
 
       <div class="sb-section-title">Financeiro</div>
-      <%= nav_link "A pagar", statements_path, "wallet", desc: "Meses aprovados · dia 10", active: controller_name == "statements" && action_name != "paid", badge: MonthlyStatement.payable.count %>
+      <%= nav_link "A pagar", statements_path, "wallet", desc: "Cachês do mês · dia 10", active: controller_name == "statements" && action_name != "paid", badge: MonthlyStatement.payable.count %>
       <% if current_user.can_pay? %>
         <%= nav_link "Pagos", paid_statements_path, "check-double", desc: "Histórico de pagamentos", active: controller_name == "statements" && action_name == "paid" %>
       <% end %>
