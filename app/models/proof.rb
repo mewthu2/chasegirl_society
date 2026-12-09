@@ -4,6 +4,9 @@ class Proof < ApplicationRecord
   MAX_IMAGES = 15
   MAX_PHOTO_SIZE = 25.megabytes
   MAX_VIDEO_SIZE = 100.megabytes
+
+  # Envio direto do celular para o S3. Exige CORS no bucket; liga com DIRECT_UPLOADS=1.
+  def self.direct_uploads? = ENV["DIRECT_UPLOADS"] == "1" || !Rails.env.production?
   # O que cada canal exige: Stories = print (story não tem link); Feed e TikTok = só o link.
   LINK_KINDS = %w[feed tiktok].freeze
   PHOTO_KINDS = %w[stories].freeze
