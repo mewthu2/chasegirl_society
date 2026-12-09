@@ -6,7 +6,7 @@ const MAX_SIDE = 1600
 const QUALITY = 0.82
 
 export default class extends Controller {
-  static targets = ["input", "previews", "zone", "submit", "count"]
+  static targets = ["input", "previews", "zone", "submit", "count", "status", "error"]
 
   over(e) { e.preventDefault(); this.zoneTarget.classList.add("is-over") }
   leave() { this.zoneTarget.classList.remove("is-over") }
@@ -33,6 +33,53 @@ export default class extends Controller {
       if (this.hasSubmitTarget) this.submitTarget.disabled = false
     }
   }
+
+  // Envio direto para o S3 (Active Storage): o arquivo não passa pelo servidor,
+  // então vídeos grandes não caem no timeout do Heroku. Mostra o progresso total.
+  uploadsStart() {
+    this.hideError()
+    this.element.classList.add("is-uploading")
+    this.setStatus("Enviando arquivos… 0%")
+  }
+
+  // Obs.: "direct-upload:initialize" dispara antes de "direct-uploads:start"
+  uploadInit(e) {
+    this.uploads ||= {}
+    this.uploads[e.detail.id] = { size: e.detail.file.size, loaded: 0 }
+  }
+
+  uploadProgress(e) {
+    const { id, file, progress } = e.detail
+    this.uploads ||= {}
+    this.uploads[id] = { size: file.size, loaded: file.size * progress / 100 }
+    const list = Object.values(this.uploads)
+    const total = list.reduce((a, u) => a + u.size, 0)
+    const done = list.reduce((a, u) => a + u.loaded, 0)
+    const pct = total ? Math.floor((done / total) * 100) : 0
+    this.setStatus(pct >= 100 ? "Finalizando…" : `Enviando arquivos… ${pct}%`)
+  }
+
+  uploadError(e) {
+    e.preventDefault() // evita o alert() padrão
+    const { file, error } = e.detail
+    console.warn("Falha no envio direto", file?.name, error)
+    this.showError(`Não foi possível enviar ${file?.name || "um arquivo"}. Verifique a internet e tente de novo.`)
+  }
+
+  uploadsEnd() {
+    this.uploads = {}
+    this.element.classList.remove("is-uploading")
+    this.setStatus("Preparando as fotos…")
+  }
+
+  setStatus(text) { if (this.hasStatusTarget) this.statusTarget.textContent = text }
+  showError(text) {
+    this.element.classList.remove("is-uploading")
+    if (!this.hasErrorTarget) return
+    this.errorTarget.textContent = text
+    this.errorTarget.hidden = false
+  }
+  hideError() { if (this.hasErrorTarget) this.errorTarget.hidden = true }
 
   showCount(n) {
     if (!this.hasCountTarget) return

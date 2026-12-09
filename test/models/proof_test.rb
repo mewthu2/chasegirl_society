@@ -95,6 +95,16 @@ class ProofTest < ActiveSupport::TestCase
     assert_equal 2, proof.reload.quantity
   end
 
+  def blob(content_type, size)
+    ActiveStorage::Blob.create_and_upload!(io: StringIO.new("x"), filename: "f", content_type: content_type).tap { _1.update_column(:byte_size, size) }
+  end
+
+  test "vídeo aceita até 100 MB, foto continua até 25 MB" do
+    assert @inf.proofs.new(kind: "stories", images: [blob("video/quicktime", 80.megabytes).signed_id]).valid?
+    assert_not @inf.proofs.new(kind: "stories", images: [blob("video/mp4", 101.megabytes).signed_id]).valid?
+    assert_not @inf.proofs.new(kind: "stories", images: [blob("image/jpeg", 26.megabytes).signed_id]).valid?
+  end
+
   test "feed: continua uma entrega por envio" do
     assert_equal 1, @inf.proofs.create!(kind: "feed", link: "https://instagram.com/p/x", quantity: 4).quantity
   end

@@ -273,6 +273,9 @@ table.table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
 .kind-option input:checked + label { border-color: #fff; background: #1e1e1e; box-shadow: 0 0 0 3px rgba(255,255,255,.08); }
 .kind-option input:checked + label i { color: #fff; }
 .kind-option input:disabled + label { opacity: .35; cursor: not-allowed; }
+.is-invalid .kind-option label, .is-invalid.dropzone, .is-invalid .dropzone { border-color: #ff6b6b; }
+.invalid-msg { margin-top: 8px; color: #ff6b6b; font-size: 13px; font-weight: 600; }
+.upload-error { margin-top: 10px; color: #ff6b6b; font-weight: 600; }
 
 /* Upload */
 .dropzone { position: relative; border: 1.5px dashed #4a4a4a; border-radius: var(--r-lg); padding: 28px; text-align: center; background: repeating-linear-gradient(135deg, rgba(255,255,255,.012) 0 10px, transparent 10px 20px); transition: border-color var(--t), background-color var(--t); }
