@@ -2,6 +2,8 @@ class Proof < ApplicationRecord
   STATUSES = %w[pending approved rejected].freeze
   STATUS_LABELS = { "pending" => "Em análise", "approved" => "Aprovada", "rejected" => "Recusada" }.freeze
   MAX_IMAGES = 15
+  MAX_PHOTO_SIZE = 25.megabytes
+  MAX_VIDEO_SIZE = 100.megabytes
   # O que cada canal exige: Stories = print (story não tem link); Feed e TikTok = só o link.
   LINK_KINDS = %w[feed tiktok].freeze
   PHOTO_KINDS = %w[stories].freeze
@@ -107,7 +109,11 @@ class Proof < ApplicationRecord
       unless img.content_type.to_s.start_with?("image/", "video/")
         errors.add(:images, "#{img.filename} não é imagem nem vídeo")
       end
-      errors.add(:images, "#{img.filename} passa de 25 MB") if img.byte_size.to_i > 25.megabytes
+      video = img.content_type.to_s.start_with?("video/")
+      limit = video ? MAX_VIDEO_SIZE : MAX_PHOTO_SIZE
+      if img.byte_size.to_i > limit
+        errors.add(:images, "#{img.filename} passa de #{limit / 1.megabyte} MB (limite para #{video ? 'vídeos' : 'fotos'})")
+      end
     end
   end
 

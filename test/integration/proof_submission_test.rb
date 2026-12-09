@@ -84,4 +84,15 @@ class ProofSubmissionTest < ActionDispatch::IntegrationTest
     get edit_settings_path
     assert_redirected_to root_path
   end
+
+  test "envio direto: o arquivo já está no storage e o formulário manda só o signed id do vídeo" do
+    get new_proof_path
+    assert_select "input[type=file][data-direct-upload-url]"
+    assert_select "form[data-controller~=form-check]"
+    blob = ActiveStorage::Blob.create_and_upload!(io: StringIO.new("video"), filename: "story.mov", content_type: "video/quicktime")
+    assert_difference -> { @inf.proofs.count } do
+      post proofs_path, params: { proof: { kind: "stories", month: Date.current.beginning_of_month.to_s, images: ["", blob.signed_id] } }
+    end
+    assert_equal "story.mov", @inf.proofs.last.images.first.filename.to_s
+  end
 end
