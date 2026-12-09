@@ -71,7 +71,7 @@
           <div class="dz-icon"><%= icon("camera") %></div>
           <b>Toque para adicionar os prints *</b>
           <small><b>Cada print conta como 1 story entregue.</b> Postou 5 stories? Envie os 5 prints aqui de uma vez · até <%= Proof::MAX_IMAGES %> · vídeos até <%= Proof::MAX_VIDEO_SIZE / 1.megabyte %> MB</small>
-          <%= f.file_field :images, multiple: true, direct_upload: true, accept: "image/*,video/*", data: { upload_target: "input", proof_kind_target: "photoInput", action: "change->upload#changed" } %>
+          <%= f.file_field :images, multiple: true, direct_upload: Proof.direct_uploads?, accept: "image/*,video/*", data: { upload_target: "input", proof_kind_target: "photoInput", action: "change->upload#changed" } %>
         </div>
         <div class="previews" data-upload-target="previews"></div>
         <div class="hint" data-upload-target="count" hidden></div>
