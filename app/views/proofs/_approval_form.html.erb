@@ -1,0 +1,5 @@
+<%= form_with url: approve_proof_path(proof), class: "approval-form" do %>
+  <%= render "proofs/delivery_rating_fields", proof: proof, required: true %>
+  <%= button_tag class: local_assigns.fetch(:button_class, "btn btn-primary btn-sm") do %><%= icon("check") %>Aprovar<% end %>
+<% end %>
+

@@ -29,8 +29,12 @@ class ProofsController < ApplicationController
     @proof = Proof.new(proof_params)
     @proof.influencer = staff? ? Influencer.find_by(id: params.dig(:proof, :influencer_id)) : current_user.influencer
     @proof.submitted_by = current_user
+    if staff? && params[:approve_now] == "1" && !%w[1 2 3 4 5].include?(params[:delivery_rating])
+      @proof.errors.add(:base, "Escolha uma avaliação de 1 a 5 estrelas para aprovar.")
+      return render :new, status: :unprocessable_entity
+    end
     if @proof.save
-      @proof.approve!(by: current_user) if staff? && params[:approve_now] == "1"
+      @proof.approve!(by: current_user, delivery_rating: params[:delivery_rating]) if staff? && params[:approve_now] == "1"
       redirect_to after_save_path, notice: "Comprovação enviada! A equipe Chase vai conferir."
     else
       render :new, status: :unprocessable_entity
@@ -60,7 +64,8 @@ class ProofsController < ApplicationController
   end
 
   def approve
-    month_approved = @proof.approve!(by: current_user)
+    return redirect_back(fallback_location: proofs_path, alert: "Escolha uma avaliação de 1 a 5 estrelas para aprovar.") unless %w[1 2 3 4 5].include?(params[:delivery_rating])
+    month_approved = @proof.approve!(by: current_user, delivery_rating: params[:delivery_rating])
     redirect_back fallback_location: proofs_path, notice: approval_notice(month_approved)
   end
 

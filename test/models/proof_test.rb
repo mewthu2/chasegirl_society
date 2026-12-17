@@ -112,4 +112,18 @@ class ProofTest < ActiveSupport::TestCase
   test "não aceita canal não contratado" do
     assert_not @inf.proofs.new(kind: "tiktok", link: "https://tiktok.com/x", images: [photo]).valid?
   end
+  test "avaliação da entrega aceita 1 a 5 e é limpa ao reabrir" do
+    proof = @inf.proofs.create!(kind: "feed", link: "https://instagram.com/p/x")
+    [0, 6, "1.5"].each do |rating|
+      assert_raises(ActiveRecord::RecordInvalid) { proof.approve!(by: users(:admin), delivery_rating: rating) }
+      assert proof.reload.pending?
+    end
+    proof.approve!(by: users(:admin), delivery_rating: 5)
+    assert_equal 5, proof.reload.delivery_rating
+    proof.reopen!(by: users(:admin))
+    assert_nil proof.reload.delivery_rating
+    proof.approve!(by: users(:admin), delivery_rating: 1)
+    assert_equal 1, proof.reload.delivery_rating
+  end
+
 end

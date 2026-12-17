@@ -1,0 +1,7 @@
+<fieldset class="delivery-rating">
+  <legend>Qualidade da entrega (1 a 5 estrelas)</legend>
+  <% (1..5).each do |rating| %>
+    <label><%= radio_button_tag :delivery_rating, rating, params[:delivery_rating].to_s == rating.to_s, id: "rating_#{proof.id || 'new'}_#{rating}", required: local_assigns[:required] %> <%= rating %> &#9733;</label>
+  <% end %>
+</fieldset>
+
