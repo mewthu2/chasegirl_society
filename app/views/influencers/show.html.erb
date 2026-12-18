@@ -35,6 +35,21 @@
       </div>
       <div class="card-body" style="display:grid;gap:16px">
         <%= render "shared/channels", statement: @statement %>
+        <div class="list-item" data-testid="delivery-rating-average">
+          <div class="grow">
+            <b>Média das entregas</b>
+            <div class="muted small">
+              <% if @delivery_rating_count.positive? %>
+                <%= @delivery_rating_count %> <%= @delivery_rating_count == 1 ? "comprovação avaliada" : "comprovações avaliadas" %>
+              <% else %>
+                Sem avaliações neste mês
+              <% end %>
+            </div>
+          </div>
+          <% if @delivery_rating_average %>
+            <b>&#9733; <%= number_with_precision(@delivery_rating_average, precision: 2, separator: ",") %> / 5</b>
+          <% end %>
+        </div>
         <%= render "shared/cycle", statement: @statement %>
         <div><%= link_to review_path(@statement), class: "btn btn-secondary btn-sm" do %><%= icon("magnifying-glass") %>Abrir conferência de <%= month_label(@statement.month) %><% end %></div>
       </div>

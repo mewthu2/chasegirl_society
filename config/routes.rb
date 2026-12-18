@@ -10,6 +10,7 @@ Rails.application.routes.draw do
   resource :account, only: %i[edit update]
 
   root "dashboard#show"
+  get "ranking", to: "dashboard#ranking", as: :ranking
 
   # Área da influenciadora
   get "minha-area", to: "portal#show", as: :portal

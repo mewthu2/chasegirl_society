@@ -44,7 +44,7 @@
     </div>
     <div class="table-wrap">
       <table class="table">
-        <thead><tr><th>Influenciadora</th><% Influencer::CHANNELS.each do |k| %><th><%= Influencer.channel_label(k) %></th><% end %><th class="right">A pagar</th><th>Meta</th></tr></thead>
+        <thead><tr><th>Influenciadora</th><% Influencer::CHANNELS.each do |k| %><th><%= Influencer.channel_label(k) %></th><% end %><th class="right">A pagar</th><th>Meta</th><th>Média</th></tr></thead>
         <tbody>
           <% @statements.sort_by { -_1.progress_percent }.each do |s| %>
             <% i = s.influencer %>
@@ -59,9 +59,10 @@
               <% end %>
               <td class="right nowrap"><%= brl(s.amount_due) %></td>
               <td><%= s.goal_met? ? status_chip("met", "Batida") : tag.span("#{s.progress_percent}%", class: "muted") %></td>
+            <td data-testid="dashboard-rating-<%= i.id %>"><%= @delivery_rating_averages[i.id] ? "#{number_with_precision(@delivery_rating_averages[i.id], precision: 2, separator: ',')} / 5" : "—" %></td>
             </tr>
           <% end %>
-          <% if @statements.empty? %><tr><td colspan="6"><div class="empty"><i class="fa-solid fa-users"></i><b>Nenhuma parceria ativa neste mês</b></div></td></tr><% end %>
+          <% if @statements.empty? %><tr><td colspan="7"><div class="empty"><i class="fa-solid fa-users"></i><b>Nenhuma parceria ativa neste mês</b></div></td></tr><% end %>
         </tbody>
       </table>
     </div>
@@ -71,6 +72,10 @@
     <div class="card">
       <div class="card-head"><h2>Entregas do mês</h2></div>
       <div class="card-body" style="display:grid;gap:16px">
+        <div data-testid="dashboard-rating-overall">
+          <div style="display:flex;justify-content:space-between"><span>Média das avaliações</span><b><%= @delivery_rating_average ? "#{number_with_precision(@delivery_rating_average, precision: 2, separator: ',')} / 5" : "—" %></b></div>
+          <div class="muted small"><%= @delivery_rating_count.positive? ? "#{@delivery_rating_count} #{@delivery_rating_count == 1 ? 'comprovação avaliada' : 'comprovações avaliadas'}" : "Sem avaliações neste mês" %></div>
+        </div>
         <% @channel_totals.each do |kind, t| %>
           <div>
             <div style="display:flex;justify-content:space-between;font-size:13px"><span><%= icon(channel_icon(kind)) %> <%= Influencer.channel_label(kind) %></span><b><%= t[:done] %> / <%= t[:goal] %></b></div>

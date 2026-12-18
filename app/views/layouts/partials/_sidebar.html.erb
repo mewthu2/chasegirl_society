@@ -9,7 +9,8 @@
     <% if staff? %>
       <% pending = Proof.pending.count %>
       <div class="sb-section-title">Visão geral</div>
-      <%= nav_link "Painel", root_path, "chart-simple", desc: "Resumo do mês", active: controller_name == "dashboard" %>
+      <%= nav_link "Painel", root_path, "chart-simple", desc: "Resumo do mês", active: controller_name == "dashboard" && action_name == "show" %>
+    <%= nav_link "Ranking", ranking_path(mes: month_param(selected_month)), "trophy", desc: "Entregas e avaliações", active: controller_name == "dashboard" && action_name == "ranking" %>
 
       <div class="sb-section-title">Marketing</div>
       <%= nav_link "Influenciadoras", influencers_path, "users", desc: "Cadastro, metas e acessos", active: controller_name == "influencers" || controller_name == "portal" %>

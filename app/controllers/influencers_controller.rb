@@ -14,10 +14,14 @@ class InfluencersController < ApplicationController
     end
     @influencers = scope
     @statements = MonthlyStatement.for_month(selected_month).where(influencer: @influencers).index_by(&:influencer_id)
+    @delivery_rating_averages = Proof.approved.where(influencer: @influencers).where.not(delivery_rating: nil).group(:influencer_id).average(:delivery_rating)
   end
 
   def show
     @statement = @influencer.statement_for(selected_month)
+    rated_proofs = @influencer.proofs.approved.for_month(selected_month).where.not(delivery_rating: nil)
+    @delivery_rating_average = rated_proofs.average(:delivery_rating)
+    @delivery_rating_count = rated_proofs.count
     @proofs = @influencer.proofs.includes(images_attachments: :blob).recent.limit(30)
     @statements = @influencer.monthly_statements.order(month: :desc)
   end
