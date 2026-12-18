@@ -86,7 +86,10 @@ class Proof < ApplicationRecord
   private
 
   def refresh_statements
-    [month, month_before_last_save].compact.uniq.each { influencer.statement_for(_1).refresh_payable! }
+    [month, month_before_last_save].compact.uniq.each do |m|
+      statement = influencer.statement_for(m)
+      statement.refresh_payable! unless statement.auto_reopen!
+    end
   end
 
   def review!(new_status, by:, note:, delivery_rating: nil)

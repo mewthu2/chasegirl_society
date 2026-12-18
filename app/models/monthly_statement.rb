@@ -8,6 +8,7 @@
 # no "a pagar" (refresh_payable!). Nesse caso o cupom só é renovado manualmente.
 class MonthlyStatement < ApplicationRecord
   REVIEW_DAYS = 10
+  AUTO_APPROVAL_NOTE = "Aprovado automaticamente: metas cumpridas".freeze
   REVIEW_LABELS = { "open" => "Aguardando conferência", "approved" => "Aprovado", "rejected" => "Reprovado" }.freeze
   PAYMENT_LABELS = { "open" => "A pagar", "paid" => "Pago" }.freeze
   COUPON_LABELS = {
@@ -119,7 +120,20 @@ class MonthlyStatement < ApplicationRecord
   # Chamado ao aprovar uma comprovação: se ela fechou todas as metas do mês, aprova o mês.
   def auto_approve!(by:)
     return false unless review_open? && !paid? && goal_met?
-    approve!(by:, note: "Aprovado automaticamente: metas cumpridas")
+    approve!(by:, note: AUTO_APPROVAL_NOTE)
+    true
+  end
+
+  # Chamado quando uma comprovação aprovada deixa de contar (apagada, recusada ou reaberta): se o mês
+  # tinha sido aprovado sozinho e as metas não fecham mais, volta para conferência e aceita novos envios.
+  # Mês pago ou aprovado manualmente pela equipe não muda. O cupom já renovado continua "done",
+  # então a nova aprovação não dá +1 uso de novo.
+  def auto_reopen!
+    return false unless approved? && !paid? && review_note == AUTO_APPROVAL_NOTE
+    @delivered = @pending_counts = nil
+    influencer.reset_channel_cache!
+    return false if goal_met?
+    reopen!
     true
   end
 

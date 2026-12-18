@@ -126,4 +126,48 @@ class ProofTest < ActiveSupport::TestCase
     assert_equal 1, proof.reload.delivery_rating
   end
 
+  test "apagar, recusar ou reabrir a comprovação que fechou o mês reabre o mês" do
+    travel_to Date.new(2026, 12, 18)
+    @inf.update!(stories_goal: 0)
+    admin = users(:admin)
+
+    %i[destroy reject reopen].each do |action|
+      proof = @inf.proofs.create!(kind: "feed", link: "https://instagram.com/p/x")
+      proof.approve!(by: admin)
+      statement = @inf.statement_for(Date.current)
+      assert statement.reload.approved?, "#{action}: o mês deveria fechar com a meta cumprida"
+      assert_empty Proof.month_options(@inf)
+
+      case action
+      when :destroy then proof.destroy!
+      when :reject then proof.reject!(by: admin, note: "link indisponível")
+      when :reopen then proof.reopen!(by: admin)
+      end
+
+      assert statement.reload.review_open?, "#{action}: o mês deveria voltar para conferência"
+      assert_equal [Date.current.beginning_of_month], Proof.month_options(@inf), action.to_s
+      assert @inf.proofs.new(kind: "feed", link: "https://instagram.com/p/y").valid?, action.to_s
+      @inf.proofs.destroy_all
+    end
+  end
+
+  test "mês aprovado manualmente ou já pago não reabre ao apagar uma comprovação" do
+    travel_to Date.new(2026, 12, 18)
+    @inf.update!(stories_goal: 0)
+    admin = users(:admin)
+    proof = @inf.proofs.create!(kind: "feed", link: "https://instagram.com/p/x")
+    other = @inf.proofs.create!(kind: "feed", link: "https://instagram.com/p/z")
+    proof.approve!(by: admin)
+    other.approve!(by: admin)
+    statement = @inf.statement_for(Date.current)
+    statement.mark_paid!(by: admin)
+    proof.destroy!
+    assert statement.reload.approved?, "mês pago não reabre"
+
+    statement.update_columns(payment_status: "open")
+    statement.reopen!
+    statement.approve!(by: admin, amount: 500, note: "Combinado à parte")
+    other.destroy!
+    assert statement.reload.approved?, "aprovação manual não reabre"
+  end
 end
