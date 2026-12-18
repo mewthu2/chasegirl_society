@@ -22,12 +22,13 @@
     </div>
     <% if proof.description.present? %><p class="small muted"><%= truncate(proof.description, length: 140) %></p><% end %>
     <% if proof.review_note.present? %><div class="pc-note"><%= icon("comment") %> <%= proof.review_note %></div><% end %>
+    <% if staff? && proof.delivery_rating.present? %><p class="small">Qualidade da entrega: <%= proof.delivery_rating %> / 5 &#9733;</p><% end %>
   </div>
   <div class="pc-actions">
     <%= link_to "Detalhes", proof_path(proof), class: "btn btn-ghost btn-sm" %>
     <% if staff? %>
       <% if proof.pending? %>
-        <%= button_to approve_proof_path(proof), class: "btn btn-primary btn-sm" do %><%= icon("check") %>Aprovar<% end %>
+        <%= render "proofs/approval_form", proof: proof %>
         <%= form_with url: reject_proof_path(proof), class: "reject-form" do |f| %>
           <%= f.text_field :review_note, placeholder: "Motivo (opcional)" %>
           <%= f.button icon("xmark"), class: "btn btn-secondary btn-sm", title: "Recusar" %>

@@ -82,8 +82,9 @@
     </div>
   </div>
 
+  <% if staff? && proof.new_record? %><%= render "proofs/delivery_rating_fields", proof: proof %><% end %>
   <div class="form-actions">
-    <% if staff? && proof.new_record? %><label class="check" style="margin-right:auto"><%= check_box_tag :approve_now, "1", false %> Já aprovar ao salvar</label><% end %>
+    <% if staff? && proof.new_record? %><label class="check" style="margin-right:auto"><%= check_box_tag :approve_now, "1", params[:approve_now] == "1" %> Já aprovar ao salvar</label><% end %>
     <%= link_to "Cancelar", proof.persisted? ? proof_path(proof) : (staff? ? proofs_path : portal_path), class: "btn btn-ghost" %>
     <%= f.button class: "btn btn-primary btn-lg", data: { upload_target: "submit", turbo_submits_with: "Enviando…" } do %><%= icon("paper-plane") %><%= proof.persisted? ? "Salvar" : "Enviar comprovação" %><% end %>
   </div>

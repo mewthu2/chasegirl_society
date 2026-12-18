@@ -43,6 +43,7 @@
           <% if p.description.present? %><dt>Observação</dt><dd><%= p.description %></dd><% end %>
           <% if p.reviewed_at %><dt>Análise</dt><dd><%= p.reviewed_by&.display_name %> · <%= datetime_br(p.reviewed_at) %></dd><% end %>
           <% if p.review_note.present? %><dt>Motivo</dt><dd><%= p.review_note %></dd><% end %>
+          <% if staff? && p.delivery_rating.present? %><dt>Qualidade da entrega</dt><dd><%= p.delivery_rating %> / 5 &#9733;</dd><% end %>
         </dl>
       </div>
     </div>
@@ -52,7 +53,7 @@
         <div class="card-head"><h2>Análise</h2></div>
         <div class="card-body" style="display:grid;gap:12px">
           <% if p.pending? %>
-            <%= button_to approve_proof_path(p), class: "btn btn-primary btn-block" do %><%= icon("check") %>Aprovar comprovação<% end %>
+          <%= render "proofs/approval_form", proof: p, button_class: "btn btn-primary btn-block" %>
             <%= form_with url: reject_proof_path(p), class: "form" do |f| %>
               <div class="field"><%= f.label :review_note, "Motivo da recusa" %><%= f.text_field :review_note, placeholder: "Ex.: marcação @chasebrasil não aparece" %></div>
               <%= f.button class: "btn btn-secondary btn-block" do %><%= icon("xmark") %>Recusar<% end %>

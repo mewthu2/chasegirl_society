@@ -22,6 +22,7 @@ class Proof < ApplicationRecord
 
   validates :kind, inclusion: { in: Influencer::CHANNELS }
   validates :status, inclusion: { in: STATUSES }
+  validates :delivery_rating, numericality: { only_integer: true, greater_than_or_equal_to: 1, less_than_or_equal_to: 5 }, allow_nil: true
   validates :month, presence: true
   validates :link, presence: { message: "da publicação é obrigatório" }, if: :needs_link?
   validates :link, format: { with: %r{\Ahttps?://}i, message: "precisa começar com http:// ou https://" }, allow_blank: true
@@ -69,8 +70,8 @@ class Proof < ApplicationRecord
   end
 
   # Se esta aprovação fechar as metas do mês, o mês é aprovado na hora (cupom + a pagar).
-  def approve!(by:)
-    review!("approved", by:, note: nil)
+  def approve!(by:, delivery_rating: nil)
+    review!("approved", by:, note: nil, delivery_rating:)
     influencer.statement_for(month).auto_approve!(by:)
   end
 
@@ -88,9 +89,9 @@ class Proof < ApplicationRecord
     [month, month_before_last_save].compact.uniq.each { influencer.statement_for(_1).refresh_payable! }
   end
 
-  def review!(new_status, by:, note:)
+  def review!(new_status, by:, note:, delivery_rating: nil)
     update!(status: new_status, reviewed_by: new_status == "pending" ? nil : by,
-            reviewed_at: new_status == "pending" ? nil : Time.current, review_note: note)
+            reviewed_at: new_status == "pending" ? nil : Time.current, review_note: note, delivery_rating:)
   end
 
   def normalize_month
