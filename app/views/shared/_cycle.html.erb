@@ -23,5 +23,5 @@
     <div><b>Cupom</b><small><%= s.coupon_label %></small></div>
   </div>
 </div>
-<% if s.review_note.present? %><div class="callout" style="margin-top:12px"><%= icon("comment") %><span><b>Conferência:</b> <%= s.review_note %></span></div><% end %>
+<% if staff? && s.review_note.present? %><div class="callout" style="margin-top:12px"><%= icon("comment") %><span><b>Conferência:</b> <%= s.review_note %></span></div><% end %>
 <% if s.coupon_error.present? && staff? %><div class="callout" style="margin-top:12px"><%= icon("triangle-exclamation") %><span><b>Cupom:</b> <%= s.coupon_error %></span></div><% end %>
