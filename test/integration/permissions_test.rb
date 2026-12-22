@@ -68,9 +68,40 @@ class PermissionsTest < ActionDispatch::IntegrationTest
   test "influenciadora não acessa telas da equipe" do
     user = @inf.create_user!(email_address: "ana@x.test", password: "password", role: "influencer", activated_at: Time.current)
     login user
-    [root_path, reviews_path, statements_path, influencers_path].each do |path|
+    [root_path, ranking_path, reviews_path, statements_path, influencers_path].each do |path|
       get path
       assert_redirected_to portal_path, path
+    end
+  end
+
+  test "influenciadora vê o status sem comentários internos nem avaliações" do
+    prepare_reviews
+    login @inf.create_user!(email_address: "ana@x.test", password: "password", role: "influencer", activated_at: Time.current)
+
+    [portal_path, proofs_path, proof_path(@rejected), proof_path(@rated)].each do |path|
+      get path
+      assert_response :success
+      assert_no_match(/Nota privada do mês|Motivo privado|Qualidade da entrega|<dt>Análise<\/dt>/, response.body)
+      assert_includes response.body, "Recusada" unless path == proof_path(@rated)
+      assert_includes response.body, "Aprovada" unless path == proof_path(@rejected)
+    end
+  end
+
+  %i[admin manager].each do |role|
+    test "#{role} vê comentários internos e avaliações" do
+      prepare_reviews
+      login users(role)
+
+      get portal_path(influencer_id: @inf.id)
+      assert_response :success
+      assert_includes response.body, "Nota privada do mês"
+      assert_includes response.body, "Motivo privado"
+      assert_includes response.body, "Qualidade da entrega: 4 / 5"
+
+      get proof_path(@rejected)
+      assert_includes response.body, "Motivo privado"
+      get proof_path(@rated)
+      assert_select "dd", text: /4 \/ 5/
     end
   end
 
@@ -89,5 +120,16 @@ class PermissionsTest < ActionDispatch::IntegrationTest
     assert_select "select[name=influencer_id] option[selected]", text: "Bia"
     assert_select "form input[type=hidden][name=status][value=todas]"
     assert_select ".seg a.is-active .count", text: "1"
+  end
+
+  private
+
+  def prepare_reviews
+    attrs = { influencer: @inf, kind: "feed", submitted_by: users(:admin) }
+    @rejected = Proof.create!(**attrs, link: "instagram.com/p/recusada")
+    @rejected.reject!(by: users(:manager), note: "Motivo privado")
+    @rated = Proof.create!(**attrs, link: "instagram.com/p/aprovada")
+    @rated.approve!(by: users(:manager), delivery_rating: 4)
+    @inf.statement_for(Date.current).update!(review_note: "Nota privada do mês")
   end
 end
