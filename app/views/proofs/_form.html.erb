@@ -10,9 +10,16 @@
       <span class="muted small" style="margin-left:auto">Stories: cada print conta 1 · Feed e TikTok: 1 por envio</span>
     </div>
     <div class="card-body form-grid">
-      <% months = proof.persisted? ? [proof.month] : Proof.month_options(proof.influencer) %>
+      <% months = proof.persisted? ? [proof.month] : Proof.month_options(proof.influencer, past: proof.allow_past_months) %>
       <% if months.empty? %>
         <div class="span-12 callout"><%= icon("circle-check") %><span>As metas de <%= month_label(Date.current) %> já foram cumpridas ou o mês já foi pago. O próximo envio é o de <%= month_label(Date.current.next_month) %>, a partir de <%= date_br(Date.current.next_month.beginning_of_month) %>.</span></div>
+      <% elsif proof.new_record? && proof.allow_past_months %>
+        <div class="field span-12">
+          <%= f.label :month, "Mês de referência *" %>
+          <%= f.select :month, months.reverse.map { |m| [m == Date.current.beginning_of_month ? "#{month_label(m)} (mês atual)" : month_label(m), m.to_s] },
+                { include_blank: "Escolha…", selected: (proof.month || Date.current.beginning_of_month).to_s }, required: true %>
+          <span class="hint">Como Admin, você pode lançar meses anteriores mesmo fora do prazo. Meses com metas cumpridas ou já pagos não recebem envios. O pagamento de um mês anterior pode já entrar vencido.</span>
+        </div>
       <% elsif months.one? %>
         <div class="field span-12">
           <%= f.label :month, "Mês de referência" %>

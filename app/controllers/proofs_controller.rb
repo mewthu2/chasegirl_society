@@ -21,14 +21,15 @@ class ProofsController < ApplicationController
   def new
     influencer = default_influencer
     channels = influencer&.channels || Influencer::CHANNELS
-    month = selected_month if params[:mes].present? && Proof.month_options(influencer).include?(selected_month)
-    @proof = Proof.new(influencer:, kind: params[:kind].presence_in(channels) || channels.first, month:)
+    month = selected_month if params[:mes].present? && Proof.month_options(influencer, past: past_months?).include?(selected_month)
+    @proof = Proof.new(influencer:, kind: params[:kind].presence_in(channels) || channels.first, month:, allow_past_months: past_months?)
   end
 
   def create
     @proof = Proof.new(proof_params)
     @proof.influencer = staff? ? Influencer.find_by(id: params.dig(:proof, :influencer_id)) : current_user.influencer
     @proof.submitted_by = current_user
+    @proof.allow_past_months = past_months?
     if staff? && params[:approve_now] == "1" && !%w[1 2 3 4 5].include?(params[:delivery_rating])
       @proof.errors.add(:base, "Escolha uma avaliação de 1 a 5 estrelas para aprovar.")
       return render :new, status: :unprocessable_entity
@@ -84,6 +85,8 @@ class ProofsController < ApplicationController
   def set_proof
     @proof = staff? ? Proof.find(params[:id]) : current_user.influencer.proofs.find(params[:id])
   end
+
+  def past_months? = current_user.can_submit_past_months?
 
   def editable? = staff? || @proof.pending?
 

@@ -55,6 +55,7 @@ class User < ApplicationRecord
   def can_configure_contracts? = staff?
   def can_review? = staff?
   def can_pay? = admin?
+  def can_submit_past_months? = admin?
   def can_manage_team? = admin?
 
   def activated? = activated_at.present?
