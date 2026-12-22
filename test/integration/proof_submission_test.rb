@@ -73,6 +73,15 @@ class ProofSubmissionTest < ActionDispatch::IntegrationTest
     assert_select "input[name='proof[month]']", 0
   end
 
+  test "editar não troca o mês da comprovação" do
+    travel_to Date.new(2026, 12, 20)
+    proof = @inf.proofs.create!(kind: "feed", link: "https://instagram.com/p/abc")
+    patch proof_path(proof), params: { proof: { month: "2026-09-01", link: "https://instagram.com/p/novo" } }
+    assert_redirected_to proof_path(proof)
+    assert_equal Date.new(2026, 12, 1), proof.reload.month
+    assert_equal "https://instagram.com/p/novo", proof.link
+  end
+
   test "stories sem print não vai" do
     travel_to Date.new(2026, 12, 20)
     post proofs_path, params: { proof: { kind: "stories", month: Date.current.beginning_of_month.to_s } }

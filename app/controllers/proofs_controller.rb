@@ -50,7 +50,8 @@ class ProofsController < ApplicationController
     return redirect_to(@proof, alert: "Só é possível editar comprovações em análise.") unless editable?
 
     @proof.images.attach(params[:proof][:images].compact_blank) if params.dig(:proof, :images).present?
-    if @proof.update(proof_params.except(:images))
+    # O mês não muda na edição: trocar por aqui burlaria o prazo de envio.
+    if @proof.update(proof_params.except(:images, :month))
       redirect_to @proof, notice: "Comprovação atualizada."
     else
       render :edit, status: :unprocessable_entity
