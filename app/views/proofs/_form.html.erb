@@ -86,7 +86,12 @@
         <span class="uploading" style="margin-top:10px"><span class="spinner"></span><span data-upload-target="status">Preparando as fotos…</span></span>
         <div class="hint upload-error" data-upload-target="error" hidden></div>
       </div>
-      <div class="field span-12"><%= f.label :description, "Observação (opcional)" %><%= f.text_area :description, rows: 2, placeholder: "Algo que a equipe Chase precisa saber?" %></div>
+      <% if show_reviews? %>
+        <div class="field span-12">
+          <%= f.label :description, "Observação interna (opcional)" %>
+          <%= f.text_area :description, rows: 2, placeholder: "Visível apenas para administradores e gerentes" %>
+        </div>
+      <% end %>
     </div>
   </div>
 

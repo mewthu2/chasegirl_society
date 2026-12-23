@@ -97,7 +97,9 @@ class ProofsController < ApplicationController
   end
 
   def proof_params
-    params.require(:proof).permit(:kind, :month, :link, :description, images: [])
+    fields = [:kind, :month, :link]
+    fields << :description if show_reviews?
+    params.require(:proof).permit(*fields, images: [])
   end
 
   def after_save_path

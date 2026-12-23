@@ -97,6 +97,18 @@ class PermissionsTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "influenciadora não pode inserir ou sobrescrever observações internas" do
+    prepare_reviews
+    login @inf.create_user!(email_address: "ana@x.test", password: "password", role: "influencer", activated_at: Time.current)
+    patch proof_path(@pending), params: { proof: { link: "instagram.com/p/editado", description: "alterada" } }
+    assert_redirected_to proof_path(@pending)
+    assert_equal "Observação privada", @pending.reload.description
+    assert_difference "Proof.count", 1 do
+      post proofs_path, params: { proof: { kind: "feed", link: "instagram.com/p/novo", description: "inserida" } }
+    end
+    assert Proof.order(:id).last.description.blank?
+  end
+
   %i[admin manager].each do |role|
     test "#{role} vê comentários internos e avaliações" do
       prepare_reviews
@@ -124,6 +136,13 @@ class PermissionsTest < ActionDispatch::IntegrationTest
       assert_select "input[name=delivery_rating]", 5
       assert_includes response.body, "Motivo privado"
       assert_includes response.body, "Qualidade da entrega: 4 / 5"
+      assert_includes response.body, "Observação privada"
+
+      get edit_proof_path(@pending)
+      assert_select "textarea[name='proof[description]']", text: /Observação privada/
+      patch proof_path(@pending), params: { proof: { description: "Nota revisada" } }
+      get proof_path(@pending)
+      assert_includes response.body, "Nota revisada"
 
       get proof_path(@rejected)
       assert_includes response.body, "Motivo privado"
@@ -153,11 +172,12 @@ class PermissionsTest < ActionDispatch::IntegrationTest
 
   def assert_reviews_hidden
     assert_select "input[name=delivery_rating], input[name=approve_now], .delivery-rating, .pc-note", count: 0
-    assert_no_match(%r{Nota privada do mês|Motivo privado|Qualidade da entrega|<dt>Análise</dt>|★|&#9733;|4 / 5}, response.body)
+    assert_select "textarea[name='proof[description]']", count: 0
+    assert_no_match(%r{Observação privada|Nota privada do mês|Motivo privado|Qualidade da entrega|<dt>Análise</dt>|★|&#9733;|4 / 5}, response.body)
   end
 
   def prepare_reviews
-    attrs = { influencer: @inf, kind: "feed", submitted_by: users(:admin) }
+    attrs = { influencer: @inf, kind: "feed", submitted_by: users(:admin), description: "Observação privada" }
     @pending = Proof.create!(**attrs, link: "instagram.com/p/pendente")
     @rejected = Proof.create!(**attrs, link: "instagram.com/p/recusada")
     @rejected.reject!(by: users(:manager), note: "Motivo privado")

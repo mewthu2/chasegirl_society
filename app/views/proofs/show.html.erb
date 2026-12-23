@@ -40,7 +40,7 @@
           <dt>Conta na meta</dt><dd><%= p.deliveries_label %><%= " (1 por print)" if p.needs_photo? %></dd>
           <dt>Competência</dt><dd><%= month_label(p.month) %></dd>
           <dt>Link</dt><dd><%= p.link.present? ? link_to(p.link, p.link, target: "_blank", rel: "noopener") : "—" %></dd>
-          <% if p.description.present? %><dt>Observação</dt><dd><%= p.description %></dd><% end %>
+          <% if show_reviews? && p.description.present? %><dt>Observação</dt><dd><%= p.description %></dd><% end %>
           <% if show_reviews? && p.reviewed_at %><dt>Análise</dt><dd><%= p.reviewed_by&.display_name %> · <%= datetime_br(p.reviewed_at) %></dd><% end %>
           <% if show_reviews? && p.review_note.present? %><dt>Motivo</dt><dd><%= p.review_note %></dd><% end %>
           <% if show_reviews? && p.delivery_rating.present? %><dt>Qualidade da entrega</dt><dd><%= p.delivery_rating %> / 5 &#9733;</dd><% end %>

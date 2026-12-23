@@ -20,7 +20,7 @@
       <% if imgs.size > 3 %><span><%= icon("images") %><%= imgs.size %> arquivos</span><% end %>
       <% if proof.link.present? %><span><%= link_to proof.link, target: "_blank", rel: "noopener" do %><%= icon("arrow-up-right-from-square") %>Abrir link<% end %></span><% end %>
     </div>
-    <% if proof.description.present? %><p class="small muted"><%= truncate(proof.description, length: 140) %></p><% end %>
+    <% if show_reviews? && proof.description.present? %><p class="small muted"><%= truncate(proof.description, length: 140) %></p><% end %>
     <% if show_reviews? && proof.review_note.present? %><div class="pc-note"><%= icon("comment") %> <%= proof.review_note %></div><% end %>
     <% if show_reviews? && proof.delivery_rating.present? %><p class="small">Qualidade da entrega: <%= proof.delivery_rating %> / 5 &#9733;</p><% end %>
   </div>
