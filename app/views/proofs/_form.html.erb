@@ -2,7 +2,8 @@
 <%= form_with model: proof, class: "form",
       data: { controller: "upload proof-kind form-check", action: "direct-uploads:start->upload#uploadsStart direct-upload:initialize->upload#uploadInit direct-upload:progress->upload#uploadProgress direct-upload:error->upload#uploadError direct-uploads:end->upload#uploadsEnd", proof_kind_link_value: Proof::LINK_KINDS.to_json, proof_kind_photo_value: Proof::PHOTO_KINDS.to_json, proof_kind_new_value: proof.new_record? } do |f| %>
   <%= render "shared/errors", record: proof %>
-  <%= hidden_field_tag :return_to, params[:return_to] %>
+  <%= hidden_field_tag :return_to, influencer_preview? ? "portal" : params[:return_to] %>
+  <%= hidden_field_tag :preview, "1" if influencer_preview? %>
 
   <div class="card">
     <div class="card-head">
@@ -85,14 +86,19 @@
         <span class="uploading" style="margin-top:10px"><span class="spinner"></span><span data-upload-target="status">Preparando as fotos…</span></span>
         <div class="hint upload-error" data-upload-target="error" hidden></div>
       </div>
-      <div class="field span-12"><%= f.label :description, "Observação (opcional)" %><%= f.text_area :description, rows: 2, placeholder: "Algo que a equipe Chase precisa saber?" %></div>
+      <% if show_reviews? %>
+        <div class="field span-12">
+          <%= f.label :description, "Observação interna (opcional)" %>
+          <%= f.text_area :description, rows: 2, placeholder: "Visível apenas para administradores e gerentes" %>
+        </div>
+      <% end %>
     </div>
   </div>
 
-  <% if staff? && proof.new_record? %><%= render "proofs/delivery_rating_fields", proof: proof %><% end %>
+  <% if show_reviews? && proof.new_record? %><%= render "proofs/delivery_rating_fields", proof: proof %><% end %>
   <div class="form-actions">
-    <% if staff? && proof.new_record? %><label class="check" style="margin-right:auto"><%= check_box_tag :approve_now, "1", params[:approve_now] == "1" %> Já aprovar ao salvar</label><% end %>
-    <%= link_to "Cancelar", proof.persisted? ? proof_path(proof) : (staff? ? proofs_path : portal_path), class: "btn btn-ghost" %>
+    <% if show_reviews? && proof.new_record? %><label class="check" style="margin-right:auto"><%= check_box_tag :approve_now, "1", params[:approve_now] == "1" %> Já aprovar ao salvar</label><% end %>
+    <%= link_to "Cancelar", proof.persisted? ? proof_path(proof) : (staff? ? proofs_path(proof_preview_options) : portal_path), class: "btn btn-ghost" %>
     <%= f.button class: "btn btn-primary btn-lg", data: { upload_target: "submit", turbo_submits_with: "Enviando…" } do %><%= icon("paper-plane") %><%= proof.persisted? ? "Salvar" : "Enviar comprovação" %><% end %>
   </div>
 <% end %>

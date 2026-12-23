@@ -1,7 +1,7 @@
 class ApplicationController < ActionController::Base
   include Authentication
 
-  helper_method :current_user, :staff?
+  helper_method :current_user, :staff?, :influencer_preview?, :show_reviews?
   before_action :end_blocked_session
 
   BLOCKED_MESSAGE = "Seu acesso está desligado. Fale com a equipe Chase.".freeze
@@ -20,6 +20,13 @@ class ApplicationController < ActionController::Base
 
   # Equipe Chase: Admin ou Gerente.
   def staff? = current_user&.staff?
+
+  # A prévia só reduz a visibilidade. Nunca concede permissões da equipe.
+  def influencer_preview?
+    staff? && (controller_name == "portal" || (controller_name == "proofs" && params[:preview] == "1"))
+  end
+
+  def show_reviews? = staff? && !influencer_preview?
 
   def require_staff
     redirect_to portal_path, alert: "Acesso restrito à equipe Chase." unless staff?

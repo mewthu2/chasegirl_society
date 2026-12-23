@@ -1,13 +1,13 @@
-<% content_for :title, staff? ? "Comprovações" : "Minhas comprovações" %>
+<% content_for :title, show_reviews? ? "Comprovações" : "Minhas comprovações" %>
 
 <div class="page-head">
   <div>
-    <div class="eyebrow"><%= staff? ? "Marketing" : "Minha parceria" %></div>
-    <h1><%= staff? ? "Comprovações" : "Minhas comprovações" %></h1>
-    <p class="lead"><%= staff? ? "Confira os prints e links enviados pelas parceiras. Aprovar conta para a meta do mês." : "Tudo o que você enviou e a situação de cada envio." %></p>
+    <div class="eyebrow"><%= show_reviews? ? "Marketing" : "Minha parceria" %></div>
+    <h1><%= show_reviews? ? "Comprovações" : "Minhas comprovações" %></h1>
+    <p class="lead"><%= show_reviews? ? "Confira os prints e links enviados pelas parceiras. Aprovar conta para a meta do mês." : "Tudo o que você enviou e a situação de cada envio." %></p>
   </div>
   <div class="actions">
-    <%= link_to new_proof_path, class: "btn btn-primary" do %><%= icon("cloud-arrow-up") %><%= staff? ? "Lançar comprovação" : "Enviar comprovação" %><% end %>
+    <%= link_to new_proof_path(proof_preview_options), class: "btn btn-primary" do %><%= icon("cloud-arrow-up") %><%= show_reviews? ? "Lançar comprovação" : "Enviar comprovação" %><% end %>
   </div>
 </div>
 
@@ -22,7 +22,7 @@
       <%= link_to "Todos os canais", proofs_path(request.query_parameters.except(:kind)), class: ("is-active" if params[:kind].blank?) %>
       <% Influencer::CHANNELS.each do |k| %><%= link_to Influencer.channel_label(k), proofs_path(request.query_parameters.merge(kind: k)), class: ("is-active" if params[:kind] == k) %><% end %>
     </div>
-    <% if staff? %>
+    <% if show_reviews? %>
       <%= form_with url: proofs_path, method: :get, class: "toolbar-filter", data: { controller: "autosubmit" } do %>
         <% request.query_parameters.except("influencer_id").each do |k, v| %><%= hidden_field_tag k, v %><% end %>
         <%= icon("user") %>
