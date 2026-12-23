@@ -1,5 +1,5 @@
 <% content_for :title, staff? ? "Lançar comprovação" : "Enviar comprovação" %>
-<% content_for :crumb_parent, link_to(staff? ? "Comprovações" : "Minha área", staff? ? proofs_path : portal_path) %>
+<% content_for :crumb_parent, link_to(staff? ? "Comprovações" : "Minha área", staff? ? proofs_path(proof_preview_options) : portal_path) %>
 <div class="page-head">
   <div>
     <div class="eyebrow">Comprovação</div>

@@ -6,7 +6,7 @@
   </div>
   <div class="pc-body">
     <div class="pc-top">
-      <% if staff? %>
+      <% if show_reviews? %>
         <%= link_to influencer_path(proof.influencer), class: "person" do %><%= avatar(proof.influencer.initials) %><span><b><%= proof.influencer.name %></b><small>@<%= proof.influencer.instagram %></small></span><% end %>
       <% else %>
         <b><%= icon(channel_icon(proof.kind)) %> <%= proof.kind_label %></b>
@@ -21,12 +21,12 @@
       <% if proof.link.present? %><span><%= link_to proof.link, target: "_blank", rel: "noopener" do %><%= icon("arrow-up-right-from-square") %>Abrir link<% end %></span><% end %>
     </div>
     <% if proof.description.present? %><p class="small muted"><%= truncate(proof.description, length: 140) %></p><% end %>
-    <% if staff? && proof.review_note.present? %><div class="pc-note"><%= icon("comment") %> <%= proof.review_note %></div><% end %>
-    <% if staff? && proof.delivery_rating.present? %><p class="small">Qualidade da entrega: <%= proof.delivery_rating %> / 5 &#9733;</p><% end %>
+    <% if show_reviews? && proof.review_note.present? %><div class="pc-note"><%= icon("comment") %> <%= proof.review_note %></div><% end %>
+    <% if show_reviews? && proof.delivery_rating.present? %><p class="small">Qualidade da entrega: <%= proof.delivery_rating %> / 5 &#9733;</p><% end %>
   </div>
   <div class="pc-actions">
-    <%= link_to "Detalhes", proof_path(proof), class: "btn btn-ghost btn-sm" %>
-    <% if staff? %>
+    <%= link_to "Detalhes", proof_path(proof, proof_preview_options), class: "btn btn-ghost btn-sm" %>
+    <% if show_reviews? %>
       <% if proof.pending? %>
         <%= render "proofs/approval_form", proof: proof %>
         <%= form_with url: reject_proof_path(proof), class: "reject-form" do |f| %>
@@ -37,7 +37,7 @@
         <span class="muted small"><%= proof.reviewed_by&.display_name %> · <%= datetime_br(proof.reviewed_at) %></span>
         <%= button_to "Reabrir", reopen_proof_path(proof), class: "btn btn-ghost btn-sm", style: "margin-left:auto" %>
       <% end %>
-    <% elsif proof.pending? %>
+    <% elsif !staff? && proof.pending? %>
       <%= link_to "Editar", edit_proof_path(proof), class: "btn btn-secondary btn-sm" %>
     <% end %>
   </div>

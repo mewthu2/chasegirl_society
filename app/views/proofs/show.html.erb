@@ -1,5 +1,5 @@
 <% content_for :title, "#{@proof.kind_label} · #{@proof.influencer.name}" %>
-<% content_for :crumb_parent, link_to(staff? ? "Comprovações" : "Minhas comprovações", proofs_path) %>
+<% content_for :crumb_parent, link_to(show_reviews? ? "Comprovações" : "Minhas comprovações", proofs_path(proof_preview_options)) %>
 <% p = @proof %>
 
 <div class="page-head">
@@ -9,10 +9,10 @@
     <p class="lead"><%= p.influencer.name %> · referente a <%= month_label(p.month) %> · enviado em <%= datetime_br(p.created_at) %><%= " por #{p.submitted_by.display_name}" if p.submitted_by %></p>
   </div>
   <div class="actions">
-    <% if staff? || p.pending? %>
+    <% if !influencer_preview? && (staff? || p.pending?) %>
       <%= link_to edit_proof_path(p), class: "btn btn-secondary" do %><%= icon("pen") %>Editar<% end %>
     <% end %>
-    <% if p.pending? || staff? %>
+    <% if !influencer_preview? && (staff? || p.pending?) %>
       <%= button_to proof_path(p), method: :delete, class: "btn btn-ghost", form: { data: { turbo_confirm: "Apagar esta comprovação?" } } do %><%= icon("trash") %>Apagar<% end %>
     <% end %>
   </div>
@@ -41,14 +41,14 @@
           <dt>Competência</dt><dd><%= month_label(p.month) %></dd>
           <dt>Link</dt><dd><%= p.link.present? ? link_to(p.link, p.link, target: "_blank", rel: "noopener") : "—" %></dd>
           <% if p.description.present? %><dt>Observação</dt><dd><%= p.description %></dd><% end %>
-          <% if staff? && p.reviewed_at %><dt>Análise</dt><dd><%= p.reviewed_by&.display_name %> · <%= datetime_br(p.reviewed_at) %></dd><% end %>
-          <% if staff? && p.review_note.present? %><dt>Motivo</dt><dd><%= p.review_note %></dd><% end %>
-          <% if staff? && p.delivery_rating.present? %><dt>Qualidade da entrega</dt><dd><%= p.delivery_rating %> / 5 &#9733;</dd><% end %>
+          <% if show_reviews? && p.reviewed_at %><dt>Análise</dt><dd><%= p.reviewed_by&.display_name %> · <%= datetime_br(p.reviewed_at) %></dd><% end %>
+          <% if show_reviews? && p.review_note.present? %><dt>Motivo</dt><dd><%= p.review_note %></dd><% end %>
+          <% if show_reviews? && p.delivery_rating.present? %><dt>Qualidade da entrega</dt><dd><%= p.delivery_rating %> / 5 &#9733;</dd><% end %>
         </dl>
       </div>
     </div>
 
-    <% if staff? %>
+    <% if show_reviews? %>
       <div class="card">
         <div class="card-head"><h2>Análise</h2></div>
         <div class="card-body" style="display:grid;gap:12px">

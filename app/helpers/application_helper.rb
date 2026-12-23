@@ -1,6 +1,12 @@
 module ApplicationHelper
   MONTHS = %w[Janeiro Fevereiro Março Abril Maio Junho Julho Agosto Setembro Outubro Novembro Dezembro].freeze
 
+  def proof_preview_options
+    return {} unless influencer_preview?
+
+    { preview: "1", influencer_id: @influencer&.id || @proof&.influencer_id || params[:influencer_id] }.compact
+  end
+
   def brl(value)
     number_to_currency(value.to_d, unit: "R$ ", separator: ",", delimiter: ".", precision: 2)
   end

@@ -81,9 +81,19 @@ class PermissionsTest < ActionDispatch::IntegrationTest
     [portal_path, proofs_path, proof_path(@rejected), proof_path(@rated)].each do |path|
       get path
       assert_response :success
-      assert_no_match(/Nota privada do mês|Motivo privado|Qualidade da entrega|<dt>Análise<\/dt>/, response.body)
+      assert_reviews_hidden
       assert_includes response.body, "Recusada" unless path == proof_path(@rated)
       assert_includes response.body, "Aprovada" unless path == proof_path(@rejected)
+    end
+  end
+
+  test "formulários da influenciadora não mostram estrelas" do
+    prepare_reviews
+    login @inf.create_user!(email_address: "ana@x.test", password: "password", role: "influencer", activated_at: Time.current)
+    [new_proof_path, proof_path(@pending), edit_proof_path(@pending), proofs_path(preview: "0")].each do |path|
+      get path
+      assert_response :success
+      assert_reviews_hidden
     end
   end
 
@@ -92,9 +102,26 @@ class PermissionsTest < ActionDispatch::IntegrationTest
       prepare_reviews
       login users(role)
 
+      preview = { influencer_id: @inf.id, preview: "1" }
       get portal_path(influencer_id: @inf.id)
       assert_response :success
+      assert_reviews_hidden
+      assert_select "a[href=?]", proof_path(@rated, preview)
+      assert_select "a[href=?]", proofs_path(preview)
+      assert_select "a[href=?]", new_proof_path(preview)
+
+      [proofs_path(preview), new_proof_path(preview), proof_path(@pending, preview),
+       proof_path(@rated, preview), proof_path(@rejected, preview)].each do |path|
+        get path
+        assert_response :success
+        assert_reviews_hidden
+      end
+
+      get influencer_path(@inf)
+      assert_response :success
       assert_includes response.body, "Nota privada do mês"
+      get proofs_path(status: "todas")
+      assert_select "input[name=delivery_rating]", 5
       assert_includes response.body, "Motivo privado"
       assert_includes response.body, "Qualidade da entrega: 4 / 5"
 
@@ -124,8 +151,14 @@ class PermissionsTest < ActionDispatch::IntegrationTest
 
   private
 
+  def assert_reviews_hidden
+    assert_select "input[name=delivery_rating], input[name=approve_now], .delivery-rating, .pc-note", count: 0
+    assert_no_match(%r{Nota privada do mês|Motivo privado|Qualidade da entrega|<dt>Análise</dt>|★|&#9733;|4 / 5}, response.body)
+  end
+
   def prepare_reviews
     attrs = { influencer: @inf, kind: "feed", submitted_by: users(:admin) }
+    @pending = Proof.create!(**attrs, link: "instagram.com/p/pendente")
     @rejected = Proof.create!(**attrs, link: "instagram.com/p/recusada")
     @rejected.reject!(by: users(:manager), note: "Motivo privado")
     @rated = Proof.create!(**attrs, link: "instagram.com/p/aprovada")

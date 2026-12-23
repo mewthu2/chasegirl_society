@@ -4,7 +4,7 @@ class ProofsController < ApplicationController
 
   def index
     scope = staff? ? Proof.all : current_user.influencer.proofs
-    @status = params[:status].presence || (staff? ? "pending" : "todas")
+    @status = params[:status].presence || (show_reviews? ? "pending" : "todas")
     scope = scope.where(status: @status) if Proof::STATUSES.include?(@status)
     scope = scope.where(kind: params[:kind]) if Influencer::CHANNELS.include?(params[:kind])
     scope = scope.for_month(selected_month) if params[:mes].present?
@@ -12,6 +12,7 @@ class ProofsController < ApplicationController
     @proofs = scope.includes(:influencer, :reviewed_by, images_attachments: :blob).recent.limit(200)
     counts = staff? ? Proof.all : current_user.influencer.proofs
     counts = counts.where(influencer_id: params[:influencer_id]) if staff? && params[:influencer_id].present?
+    counts = counts.where(influencer_id: params[:influencer_id]) if influencer_preview?
     @counts = counts.group(:status).count
     @influencer_options = Influencer.order(:name).pluck(:name, :id) if staff?
   end
@@ -30,12 +31,12 @@ class ProofsController < ApplicationController
     @proof.influencer = staff? ? Influencer.find_by(id: params.dig(:proof, :influencer_id)) : current_user.influencer
     @proof.submitted_by = current_user
     @proof.allow_past_months = past_months?
-    if staff? && params[:approve_now] == "1" && !%w[1 2 3 4 5].include?(params[:delivery_rating])
+    if show_reviews? && params[:approve_now] == "1" && !%w[1 2 3 4 5].include?(params[:delivery_rating])
       @proof.errors.add(:base, "Escolha uma avaliação de 1 a 5 estrelas para aprovar.")
       return render :new, status: :unprocessable_entity
     end
     if @proof.save
-      @proof.approve!(by: current_user, delivery_rating: params[:delivery_rating]) if staff? && params[:approve_now] == "1"
+      @proof.approve!(by: current_user, delivery_rating: params[:delivery_rating]) if show_reviews? && params[:approve_now] == "1"
       redirect_to after_save_path, notice: "Comprovação enviada! A equipe Chase vai conferir."
     else
       render :new, status: :unprocessable_entity
